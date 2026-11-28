@@ -32,6 +32,8 @@ preparam, calculam tempos e renderizam (`uv run ferramentas/<script>.py …`, da
 7. **Entregar**: o link do app, a duração, o que você escolheu e por quê (curto), as dúvidas (com o tempo de cada uma)
    e o que não conseguiu.
 
+**Estilo Colagem** (odontologia): a ordem e o formato em `etapas/16-colagem.md`.
+
 ## Revisão ("comentei no app")
 
 `etapas/11-revisao.md`: leia **todos** os comentários pendentes antes de mexer (uns valem para o vídeo todo), aplique,

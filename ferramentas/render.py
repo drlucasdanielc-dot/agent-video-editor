@@ -838,7 +838,10 @@ def receita_do_audio(p: Path, edicao: dict, fonte: dict, clipes: list[dict], tra
         if b.get('som'):  # o texto herói e os clarões dizem o som deles
             sid, intensidade, ataque = b['som'], 'medio', sons.ataque(b['som'])
         if sid:
-            eventos.append({'som': sid, 't': max(float(b['ini']) + 0.08 - ataque, 0), 'ganho': sons.INTENSIDADES[intensidade] * fator})
+            quando = float(b['ini']) if b.get('so_som') or b.get('ganho') else float(b['ini']) + 0.08
+            eventos.append({'som': sid, 't': max(quando - (0 if b.get('do_comeco') else ataque), 0),
+                            'ganho': float(b.get('ganho') or sons.INTENSIDADES[intensidade]) * fator,
+                            **({'dur': float(b['dur'])} if b.get('dur') else {})})
     extras = falas_extras(p, edicao, transcricao, clipes, saida)
     eventos += extras
     a = som(p, edicao, fonte, clipes, transcricao, avisos)

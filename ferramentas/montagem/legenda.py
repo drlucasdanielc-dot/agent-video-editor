@@ -38,7 +38,8 @@ TITULO_Y = 0.16
 
 # o texto herói (`legenda.heroi`): palavras empilhadas, cada linha entrando na palavra dela, com fontes que se misturam
 HEROI_FONTES = {'forte': ('Segoe UI Black', 0), 'fina': ('Segoe UI Semilight', 0), 'serifa': ('Georgia', 1), 'alta': ('Impact', 0)}
-HEROI_CORES = {'branco': '&HFFFFFF&', 'verde': VERDE, 'ouro': '&H8FD6F2&', 'marinho': '&H381F0D&'}
+HEROI_CORES = {'branco': '&HFFFFFF&', 'verde': VERDE, 'ouro': '&H8FD6F2&', 'marinho': '&H381F0D&',
+               'creme': '&HDCF4FF&', 'coral': '&H466AF0&'}
 
 
 def _retangulo(x0: float, y0: float, x1: float, y1: float) -> str:
@@ -48,7 +49,8 @@ def _retangulo(x0: float, y0: float, x1: float, y1: float) -> str:
 def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[dict]:
     """`heroi`: `[{ini, fim, sobra?, escurece?, linhas: [{texto, em, y, tam, fonte?, cor?, caixa?, som?}]}]` (ids de
     palavras; `y` e `tam` em frações da altura; `escurece`: `[y0, y1]`, uma sombra atrás do texto). `flashes`:
-    `[{em, som?}]`, um clarão branco curto no começo da palavra. Os eventos saem prontos para o `ass` (`livre`)."""
+    `[{em, depois?, som?}]`, um clarão branco curto no começo da palavra (`depois`: s a mais ou a menos); com `so_som`,
+    só o som (`ganho`; `dur`: corta o som; `do_comeco`: o som começa ali, em vez de o golpe dele cair ali). Os eventos saem prontos para o `ass` (`livre`)."""
     saida = []
     for h in blocos_heroi:
         if h['ini'] not in tempos or h['fim'] not in tempos:
@@ -60,6 +62,12 @@ def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[d
                           'tags': r'{\an7\pos(0,0)\1c&H1A0F07&\1a&H70&\blur60\fad(200,150)\p1}'})
         for ln in h['linhas']:
             if ln['em'] not in tempos:
+                continue
+            if ln.get('icone') == 'salvar':  # a fita de "salvar" que pulsa
+                pulsa = ''.join(rf'\t({k},{k + 220},\fscx128\fscy128)\t({k + 220},{k + 480},\fscx100\fscy100)' for k in (260, 1000, 1740, 2480))
+                saida.append({'ini': tempos[ln['em']]['ini'], 'fim': b, 'x': ln['x'], 'y': ln['y'], 'livre': (4, 'Forma'),
+                              'caminho': 'm 0 0 l 96 0 96 138 48 100 0 138',
+                              'tags': rf'\1c{HEROI_CORES[ln.get("cor", "verde")]}\3c&HFFFFFF&\bord5\fad(120,150)\fscx40\fscy40\t(0,240,\fscx100\fscy100){pulsa}'})
                 continue
             ini = max(tempos[ln['em']]['ini'] - 0.05, a)
             fonte, italico = HEROI_FONTES[ln.get('fonte', 'forte')]
@@ -78,8 +86,12 @@ def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[d
             if ln.get('som'):
                 saida[-1]['som'] = ln['som']
     for fl in flashes:
-        if fl['em'] in tempos:
-            t = max(tempos[fl['em']]['ini'] - 0.1, 0)
+        if fl['em'] in tempos and fl.get('so_som'):  # só o som, sem clarão: um bloco invisível no instante dele
+            t = max(tempos[fl['em']]['ini'] - 0.1 + fl.get('depois', 0), 0)
+            saida.append({'ini': t, 'fim': t + 0.05, 'livre': (0, 'Forma'), 'desenho': (0.0, 0.0, 0.0, 0.0), 'tags': r'{\p1}',
+                          'som': fl['som'], 'ganho': fl.get('ganho'), 'do_comeco': fl.get('do_comeco', False), 'dur': fl.get('dur')})
+        elif fl['em'] in tempos:
+            t = max(tempos[fl['em']]['ini'] - 0.1 + fl.get('depois', 0), 0)
             saida.append({'ini': t, 'fim': t + 0.3, 'livre': (6, 'Forma'), 'desenho': (0.0, 0.0, 1.0, 1.0),
                           'tags': r'{\an7\pos(0,0)\1c&HFFFFFF&\1a&H18&\fad(80,200)\p1}', 'som': fl.get('som')})
     return saida
@@ -122,7 +134,7 @@ def destacar(blocos: list[dict], palavras: list[dict], titulos: list[dict] | Non
     cobertos = []
     for h in [*(extra or []), *[t for t in titulos or [] if 'x' in t]]:
         if h['ini'] in tempos and h['fim'] in tempos:
-            cobertos.append((tempos[h['ini']]['ini'] - 0.05, tempos[h['fim']]['fim'] + h.get('sobra', 0) - 0.05))
+            cobertos.append((tempos[h['ini']]['ini'] - 0.2, tempos[h['fim']]['fim'] + h.get('sobra', 0) - 0.05))
     saida = [b for b in saida if b['estilo'] != 'Destaque' or not any(x <= b['ini'] < y for x, y in cobertos)]
     saida += heroi(extra or [], flashes or [], tempos)
     return sorted(saida, key=lambda b: b['ini'])
@@ -159,7 +171,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if b.get('livre'):  # o texto herói e as formas: posição e tags próprias
             if float(b['fim']) > float(b['ini']):
                 camada, estilo = b['livre']
-                if 'desenho' in b:
+                if 'caminho' in b:
+                    corpo = f"{{\\an5\\pos({b['x'] * w:.0f},{b['y'] * h:.0f}){b['tags']}\\p1}}{b['caminho']}"
+                elif 'desenho' in b:
                     x0, y0, x1, y1 = b['desenho']
                     corpo = b['tags'] + _retangulo(x0 * w, y0 * h, x1 * w, y1 * h)
                 else:

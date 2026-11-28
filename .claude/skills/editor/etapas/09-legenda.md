@@ -30,7 +30,7 @@ Em `edicao.legenda.ajustes`, presos às palavras:
   entram na palavra falada, fontes misturadas (`forte`, `fina`, `serifa`, `alta`), cor, `caixa`, sombra em `escurece`
   e `som` por linha ou clarão. O formato está em `ferramentas/montagem/legenda.py` (`heroi`). A legenda comum some
   enquanto ele ou os tópicos estão na tela. Ponha no espaço livre acima da cabeça, abaixo de 0,11 da altura.
-  _ortognatica · 2026-11-28, ainda sem aprovação_
+  _ortognatica · 2026-11-28, aprovado_
 - O render já põe som nos cartões: `whoosh-suave` em cada caixa de título e `ui-pop-02` em cada tópico (sintetizados,
   em `biblioteca/sons/`; sem eles na biblioteca, saem mudos).
 - O ator muito perto da câmera (a legenda cai no rosto no Full ator): `legenda.y` (fração do quadro, ex.: 0.78) vale
