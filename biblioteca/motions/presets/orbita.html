@@ -1,0 +1,110 @@
+<script type="application/json" id="preset">{"nome": "Órbita", "descricao": "Palavra ou conceito central com ícones/palavras orbitando ao redor em anéis concêntricos.", "fundo": "gradiente", "duracao": 3.0}</script>
+<script type="application/json" id="campos">{"centro": {"tipo": "texto", "rotulo": "Palavra central", "padrao": "SAÚDE"}, "orbita1": {"tipo": "texto", "rotulo": "Órbita 1 (separado por vírgulas)", "padrao": "🦷, 💊, 🩺, ❤️"}, "orbita2": {"tipo": "texto", "rotulo": "Órbita 2 (opcional)", "padrao": "Prevenção, Tratamento, Cuidado"}}</script>
+<style>
+  #cena {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    will-change: opacity;
+  }
+  #centro-wrap {
+    position: absolute; display: flex; align-items: center; justify-content: center;
+    will-change: transform, opacity;
+  }
+  #centro-txt {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 96px; color: #fff; letter-spacing: -2px;
+    text-shadow: 0 0 60px rgba(255,255,255,0.4);
+  }
+  .item-orbita {
+    position: absolute; font-family: "SF Pro", system-ui, sans-serif;
+    font-weight: 600; color: #fff; white-space: nowrap;
+    will-change: transform, opacity;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+  }
+  #anel1 { position: absolute; width: 500px; height: 500px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15); will-change: transform; }
+  #anel2 { position: absolute; width: 800px; height: 800px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.08); will-change: transform; }
+</style>
+<div id="cena">
+  <div id="anel2"></div>
+  <div id="anel1"></div>
+  <div id="centro-wrap"><div id="centro-txt"></div></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('centro-txt').textContent = c.centro || 'TEMA'
+
+  const cena = document.getElementById('cena')
+  const anel1 = document.getElementById('anel1')
+  const anel2 = document.getElementById('anel2')
+  const centroWrap = document.getElementById('centro-wrap')
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+
+  // parse órbitas
+  const itens1 = (c.orbita1 || '').split(',').map(s => s.trim()).filter(Boolean)
+  const itens2 = (c.orbita2 || '').split(',').map(s => s.trim()).filter(Boolean)
+
+  function criarItens(lista, raio, fontSize) {
+    return lista.map((txt, i) => {
+      const ang = (i / lista.length) * Math.PI * 2 - Math.PI / 2
+      const x = Math.cos(ang) * raio
+      const y = Math.sin(ang) * raio
+      const el = document.createElement('div')
+      el.className = 'item-orbita'
+      el.textContent = txt
+      el.style.fontSize = fontSize + 'px'
+      el.style.left = `calc(50% + ${x}px)`
+      el.style.top = `calc(50% + ${y}px)`
+      el.style.transform = 'translate(-50%, -50%)'
+      el.dataset.ang = ang
+      el.dataset.raio = raio
+      cena.appendChild(el)
+      return { el, ang0: ang, raio }
+    })
+  }
+
+  const grupo1 = criarItens(itens1, 250, 52)
+  const grupo2 = criarItens(itens2, 400, 36)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // fade in geral
+  tl.fromTo(cena, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: easeOut }, 0)
+  tl.fromTo(centroWrap, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: easeOut }, 0.1)
+
+  // anéis rodam
+  vai(anel1, { rotation: 360, duration: D, ease: 'none' }, 0)
+  vai(anel2, { rotation: -360, duration: D * 1.5, ease: 'none' }, 0)
+
+  // itens entram e orbitam
+  ;[...grupo1, ...grupo2].forEach(({ el, ang0, raio }, i) => {
+    const delay = 0.3 + i * 0.08
+    tl.fromTo(el, { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: easeOut }, delay)
+    // orbita via ticker (simplificado: animamos apenas a rotação do anel pai — mas aqui fazemos via gsap motionPath simulado)
+    // usa velocidade angular diferente para cada grupo
+    const vel = raio === 250 ? 0.4 : 0.25 // rad/s
+    motion.aCada((time) => {
+      const ang = ang0 + time * vel
+      el.style.left = `calc(50% + ${Math.cos(ang) * raio}px)`
+      el.style.top = `calc(50% + ${Math.sin(ang) * raio}px)`
+    })
+  })
+
+  // pulsação do centro
+  vai(centroWrap, { scale: 1.08, duration: 0.8, yoyo: true, ease: 'sine.inOut' }, 0.5)
+
+  // fade out
+  tl.to(cena, { opacity: 0, duration: 0.4, ease: 'power2.in' }, D - 0.42)
+
+  // repetições finitas, só até o fim do plano: com `repeat: -1` o runtime esticava a linha do tempo e nada aparecia
+  function vai(alvo, props, ini) {
+    const dur = Math.max(0.05, Math.min(props.duration, D - ini))
+    tl.to(alvo, { ...props, duration: dur, repeat: Math.max(0, Math.floor((D - ini) / dur + 1e-6) - 1) }, ini)
+  }
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

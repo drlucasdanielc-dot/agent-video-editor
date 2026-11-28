@@ -59,6 +59,16 @@ só, as mídias trocando presas às palavras).
 - Gravação com um pulo no meio (o player piscando, um zoom brusco do original): dois trechos, trocando na palavra mais
   próxima (`banco.py trecho`).
 
+### Passo a passo (preset `passo`)
+
+Cabeçalho "Passo N.", título e até 4 itens (ou uma imagem do banco) sobre o fundo quadriculado da marca, com ele numa
+caixa embaixo, enquadrada pelo rosto (bruto de selfie, onde a janela da `vitrine` corta o rosto).
+- Plano `tela_dividida_motion`; em `motions[p]`: preset `passo`, `formato: "vertical"`,
+  `ator: {modo: "caixa", x: 0.5, y: 0.745, escala: 0.84}` e `legenda_y: 0.925` (direto no `edicao.json`).
+- `tempos`: o instante de cada item, em s desde o começo do plano, na palavra que o diz.
+- Sem caixa de título (`legenda.titulos`) nesse trecho: cairia sobre o cabeçalho.
+- Imagem de exame: corte data, nome e clínica antes de pôr no banco.
+
 ### Motion novo
 
 Se nenhum preset serve e a ideia é simples (um número que cresce, dois logos lado a lado, uma lista que se monta, um

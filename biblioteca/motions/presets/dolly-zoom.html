@@ -1,0 +1,122 @@
+<script type="application/json" id="preset">{"nome": "Dolly zoom", "descricao": "Efeito Vertigo: o objeto central fica fixo enquanto o fundo dramaticamente se expande ou contrai — sensação cinematográfica de profundidade.", "fundo": "", "duracao": 2.5}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto central", "padrao": "REVELAÇÃO"}, "cor": {"tipo": "texto", "rotulo": "Cor do texto (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; overflow: hidden; perspective: 800px; perspective-origin: 50% 50%; }
+  /* grade de fundo — simula o ambiente se movendo */
+  #fundo-grade {
+    position: absolute; inset: -200px;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 80px 80px;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  #fundo-radial {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, transparent 30%, rgba(0,0,0,0.5) 100%);
+    will-change: opacity;
+  }
+  /* círculos de profundidade */
+  .anel {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%; border: 1px solid rgba(255,255,255,0.08);
+    will-change: transform, opacity;
+  }
+  /* texto central — NÃO se move */
+  #texto-centro {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    text-align: center; z-index: 10;
+    will-change: opacity, transform;
+  }
+  #txt {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 96px; letter-spacing: -2px;
+    text-shadow: 0 0 60px rgba(255,255,255,0.3), 0 2px 24px rgba(0,0,0,0.6);
+    display: block;
+  }
+  /* linhas de velocidade */
+  #velocidade {
+    position: absolute; inset: 0;
+    will-change: opacity;
+    pointer-events: none;
+  }
+</style>
+<div id="cena">
+  <div id="fundo-grade"></div>
+  <div id="fundo-radial"></div>
+  <!-- anéis de profundidade -->
+  <div class="anel" id="anel1" style="width:300px;height:300px"></div>
+  <div class="anel" id="anel2" style="width:600px;height:600px"></div>
+  <div class="anel" id="anel3" style="width:900px;height:900px"></div>
+  <div class="anel" id="anel4" style="width:1400px;height:1400px"></div>
+  <svg id="velocidade" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice"></svg>
+  <div id="texto-centro"><span id="txt"></span></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const cor = c.cor || '#fff'
+
+  document.getElementById('txt').textContent = c.texto || 'VERTIGO'
+  document.getElementById('txt').style.color = cor
+
+  // linhas de velocidade radiais (SVG)
+  const svg = document.getElementById('velocidade')
+  const cx = 540, cy = 960
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2
+    const r1 = 220 + Math.random() * 80
+    const r2 = 700 + Math.random() * 400
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    line.setAttribute('x1', cx + Math.cos(ang) * r1)
+    line.setAttribute('y1', cy + Math.sin(ang) * r1)
+    line.setAttribute('x2', cx + Math.cos(ang) * r2)
+    line.setAttribute('y2', cy + Math.sin(ang) * r2)
+    line.setAttribute('stroke', 'rgba(255,255,255,0.06)')
+    line.setAttribute('stroke-width', '1')
+    svg.appendChild(line)
+  }
+
+  const grade = document.getElementById('fundo-grade')
+  const radial = document.getElementById('fundo-radial')
+  const textoCentro = document.getElementById('texto-centro')
+  const aneis = [
+    document.getElementById('anel1'),
+    document.getElementById('anel2'),
+    document.getElementById('anel3'),
+    document.getElementById('anel4'),
+  ]
+  const velSvg = document.getElementById('velocidade')
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // estado inicial: fundo muito próximo (grade grande), texto pequeno/invisível
+  gsap.set(grade, { scale: 3, opacity: 0.3 })
+  gsap.set(textoCentro, { opacity: 0, scale: 0.3 })
+  gsap.set(aneis, { scale: 0.2, opacity: 0 })
+  gsap.set(velSvg, { opacity: 0 })
+
+  // dolly-in: fundo se afasta (grade encolhe → grade normal), texto permanece fixo mas aparece
+  tl.to(grade, { scale: 1, opacity: 1, duration: 1.0, ease: easeOut }, 0)
+  tl.to(textoCentro, { opacity: 1, scale: 1, duration: 0.5, ease: easeOut }, 0.1)
+  tl.to(aneis, { scale: 1, opacity: 1, duration: 0.8, ease: easeOut, stagger: 0.08 }, 0.1)
+  tl.to(velSvg, { opacity: 1, duration: 0.3 }, 0.3)
+
+  // pico — grade continua se movendo para longe suavemente
+  tl.to(grade, { scale: 0.6, duration: 0.8, ease: 'sine.inOut' }, 1.1)
+
+  // leve pulsar do texto no centro
+  tl.to(textoCentro, { scale: 1.05, duration: 0.4, repeat: 1, yoyo: true, ease: 'sine.inOut' }, 0.9)
+
+  // saída: reverse dolly — fundo volta rápido, texto desaparece
+  tl.to(grade, { scale: 2.5, opacity: 0.2, duration: 0.5, ease: 'power2.in' }, D - 0.55)
+  tl.to([textoCentro, velSvg], { opacity: 0, duration: 0.4, ease: 'power2.in' }, D - 0.5)
+  tl.to(aneis, { scale: 0.1, opacity: 0, duration: 0.4, stagger: 0.04, ease: 'power2.in' }, D - 0.5)
+
+  motion.pronto(tl)
+})()
+</script>

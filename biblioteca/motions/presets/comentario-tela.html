@@ -1,0 +1,55 @@
+<script type="application/json" id="preset">{"nome": "Comentário na tela", "descricao": "Card de comentário estilo YouTube/Instagram que desliza da esquerda com avatar, nome e texto.", "fundo": "", "duracao": 3.0, "sons": {"pop": {"rotulo": "Aparece", "som": "ui-pop-02", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"usuario": {"tipo": "texto", "rotulo": "Nome do usuário", "padrao": "@mariasilva"}, "texto": {"tipo": "texto", "rotulo": "Texto do comentário", "padrao": "Isso salvou meu paciente! 🙏"}, "emoji": {"tipo": "texto", "rotulo": "Emoji do avatar", "padrao": "😊"}, "curtidas": {"tipo": "texto", "rotulo": "Curtidas", "padrao": "1,2 mil"}}</script>
+<style>
+  #card {
+    position: absolute; left: 60px; bottom: 320px;
+    max-width: 860px;
+    background: rgba(20,20,20,0.88); border-radius: 28px;
+    backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+    padding: 32px 36px; display: flex; gap: 28px; align-items: flex-start;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.07);
+    will-change: transform, opacity;
+  }
+  #avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex; align-items: center; justify-content: center; font-size: 42px;
+    flex-shrink: 0;
+  }
+  #body { flex: 1; }
+  #usuario { font-family: "SF Pro", system-ui, sans-serif; font-size: 30px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  #texto { font-family: "SF Pro", system-ui, sans-serif; font-size: 32px; font-weight: 400; color: rgba(255,255,255,0.88); line-height: 1.4; }
+  #rodape { margin-top: 16px; display: flex; align-items: center; gap: 16px;
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 26px; color: rgba(255,255,255,0.4); }
+  #curtidas::before { content: "❤️ "; }
+</style>
+<div id="card">
+  <div id="avatar"></div>
+  <div id="body">
+    <div id="usuario"></div>
+    <div id="texto"></div>
+    <div id="rodape"><span id="curtidas"></span></div>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('avatar').textContent = c.emoji || '😊'
+  document.getElementById('usuario').textContent = c.usuario || '@usuario'
+  document.getElementById('texto').textContent = c.texto || '...'
+  document.getElementById('curtidas').textContent = c.curtidas || '0'
+
+  const card = document.getElementById('card')
+  const easeIn = motion.curva(0.34, 1.56, 0.64, 1)
+  const easeOut = 'power2.in'
+
+  motion.som('pop', 0.05)
+
+  const tl = gsap.timeline({ paused: true })
+  tl.fromTo(card, { x: -900, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: easeIn }, 0)
+  tl.to(card, { x: -900, opacity: 0, duration: 0.4, ease: easeOut }, D - 0.45)
+
+  motion.pronto(tl)
+})()
+</script>

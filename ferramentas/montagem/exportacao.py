@@ -7,7 +7,7 @@ import math
 import subprocess
 from pathlib import Path
 
-from base import RAIZ, inspecionar
+from base import HWACCEL, MAC, PRORES, RAIZ, codificador, inspecionar
 
 from . import audio as audio_mod
 from . import legenda as legenda_mod
@@ -52,6 +52,11 @@ def _movimentos(movimentos: list[dict], w: int, h: int, entrada: str, saida: str
     if not z:
         return f'[{entrada}]null[{saida}]'
     zt, xt, yt = '+'.join(z), '+'.join(cx), '+'.join(cy)
+    if not MAC:  # no ffmpeg 8+, o `crop` não acompanha o tamanho que muda a cada quadro (cortava o rosto): por overlay
+        zw, zh = f'trunc({w}*(1+{zt})/2)*2', f'trunc({h}*(1+{zt})/2)*2'
+        return (f"[{entrada}]split[{saida}_a][{saida}_b];[{saida}_b]scale=w='{zw}':h='{zh}':eval=frame:flags=bicubic[{saida}_z];"
+                f"[{saida}_a][{saida}_z]overlay=x='-({zw}-{w})*(0.5+{xt})':y='-({zh}-{h})*(0.5+{yt})':eval=frame:format=yuv444,"
+                f"format=yuv420p,setsar=1[{saida}]")
     return (f"[{entrada}]scale=w='trunc(iw*(1+{zt})/2)*2':h='trunc(ih*(1+{zt})/2)*2':eval=frame:flags=bicubic,"
             f"crop={w}:{h}:x='(iw-ow)*(0.5+{xt})':y='(ih-oh)*(0.5+{yt})',setsar=1[{saida}]")
 
@@ -356,8 +361,8 @@ def comando_final(bruto: Path, clipes: list[dict], horizontal: bool, enquadramen
     ent_pos, f_pos = _pos_montagem(transicoes, legenda, 'topo', 'v', w, h, 1 + entradas.count('-i'), fps)
     entradas += ent_pos
     partes += f_ins + f_som + topo + f_pos
-    cv = ['-c:v', 'hevc_videotoolbox', '-q:v', '65', '-tag:v', 'hvc1'] if codec == 'hevc' else ['-c:v', 'h264_videotoolbox', '-q:v', '65']
-    return ['ffmpeg', '-y', '-loglevel', 'error', '-progress', 'pipe:1', '-nostats', *(['-hwaccel', 'videotoolbox'] if hwaccel else []), '-i', str(bruto),
+    cv = codificador('hevc' if codec == 'hevc' else 'h264')
+    return ['ffmpeg', '-y', '-loglevel', 'error', '-progress', 'pipe:1', '-nostats', *(HWACCEL if hwaccel else []), '-i', str(bruto),
             *entradas, '-filter_complex', ';'.join(partes), '-map', '[v]', '-map', '[am]', *cv, '-pix_fmt', 'yuv420p',
             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
             '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-t', f'{duracao:.4f}', '-movflags', '+faststart', str(saida)]
@@ -444,7 +449,7 @@ def camada_do_insert(t: dict, w: int, h: int, fps: int, saida: Path, fixas: dict
         dur = inspecionar(CHUVA)
         s0 = t['ini'] % dur['duracao']  # o relógio do vídeo final, dando a volta no laço (`desenho.chuvaNoRelogio`)
         ss = max(0.0, s0 - 1)
-        i = entrada('-hwaccel', 'videotoolbox', '-stream_loop', '-1', '-ss', f'{ss:.6f}', '-i', str(CHUVA))
+        i = entrada(*HWACCEL, '-stream_loop', '-1', '-ss', f'{ss:.6f}', '-i', str(CHUVA))
         k = max(aw / dur['largura'], ah / dur['altura'])
         sw, sh = max(round(dur['largura'] * k), aw), max(round(dur['altura'] * k), ah)
         # quadro j: o último da chuva até s0 + j/fps (o vídeo parado num instante mostra o quadro daquele instante)
@@ -549,4 +554,4 @@ def camada_do_insert(t: dict, w: int, h: int, fps: int, saida: Path, fixas: dict
     f.append(f'[{atual}]pad={w}:{h}:{ax}:{ay}:color=black@0,format=rgba,'
              f'setparams=color_primaries=unknown:color_trc=unknown:colorspace=unknown:range=unknown[v]')
     return ['ffmpeg', '-y', '-loglevel', 'error', *entradas, '-filter_complex', ';'.join(f), '-map', '[v]', '-frames:v', str(n),
-            '-r', str(fps), '-c:v', 'prores_videotoolbox', '-profile:v', '4444', str(saida)]
+            '-r', str(fps), *PRORES, str(saida)]

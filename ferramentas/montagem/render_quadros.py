@@ -10,6 +10,8 @@ from io import BytesIO
 _pagina = None
 _cdp = None
 
+from base import CANAL, PRORES
+
 
 def abrir_render(browser, url: str, w: int = 540, h: int = 960):
     """Abre a página de render e espera ela ficar pronta (`window.__render`). O websocket fica mudo: na página do 18 (Vite),
@@ -30,7 +32,7 @@ def esperar_render(page) -> None:
 
 def _abrir(pw, url: str, w: int, h: int):
     global _pagina, _cdp
-    browser = pw.chromium.launch(channel='chromium', args=[
+    browser = pw.chromium.launch(channel=CANAL, args=[
         '--force-color-profile=srgb', '--hide-scrollbars', '--enable-gpu-rasterization', '--ignore-gpu-blocklist',
         f'--window-size={w},{h}'])  # a janela padrão é deitada (1280×720): a foto de um quadro em pé saía cortada
     # a janela tem o tamanho do vídeo; a página amplia o desenho da prévia (540 px de largura) com zoom
@@ -128,7 +130,7 @@ def pedaco(args: tuple[list[float], int, int, int, str]) -> int:
     Devolve quantos fez."""
     tempos, fps, w, h, saida = args
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{w}x{h}',
-                           '-framerate', str(fps), '-i', '-', '-c:v', 'prores_videotoolbox', '-profile:v', '4444', saida],
+                           '-framerate', str(fps), '-i', '-', *PRORES, saida],
                           stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     anterior: tuple[str | None, bytes] = (None, b'')
     for t in tempos:

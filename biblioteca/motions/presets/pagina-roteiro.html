@@ -1,0 +1,61 @@
+<script type="application/json" id="preset">{"nome": "Página de roteiro", "descricao": "Página de roteiro de cinema em fonte Courier desliza pela tela com marcações de cena.", "fundo": "", "duracao": 3.5}</script>
+<script type="application/json" id="campos">{"cena": {"tipo": "texto", "rotulo": "Cabeçalho de cena", "padrao": "INT. CONSULTÓRIO - DIA"}, "acao": {"tipo": "texto", "rotulo": "Descrição de ação", "padrao": "O DENTISTA olha para a câmera com confiança. Algo mudou."}, "personagem": {"tipo": "texto", "rotulo": "Nome do personagem", "padrao": "DR. SILVA"}, "dialogo": {"tipo": "texto", "rotulo": "Diálogo", "padrao": "Isso que você não sabia, mas precisava ouvir."}}</script>
+<style>
+  #pagina {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 880px;
+    background: #fafafa; border-radius: 4px;
+    padding: 60px 72px;
+    box-shadow: 0 20px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.1);
+    font-family: "Courier New", Courier, monospace;
+    color: #1a1a1a;
+    will-change: transform, opacity;
+    max-height: 1600px; overflow: hidden;
+  }
+  #num-pag { text-align: right; font-size: 28px; margin-bottom: 40px; color: #666; }
+  #cabecalho-cena { font-size: 32px; font-weight: bold; margin-bottom: 32px; letter-spacing: 1px; }
+  #acao-txt { font-size: 30px; line-height: 1.6; margin-bottom: 48px; }
+  #personagem-txt { text-align: center; font-size: 32px; font-weight: bold; margin-bottom: 16px; letter-spacing: 2px; }
+  #parentetico { text-align: center; font-size: 28px; color: #444; margin-bottom: 16px; }
+  #dialogo-txt { margin: 0 120px; font-size: 30px; line-height: 1.6; }
+  .sublinhado { text-decoration: underline; }
+  #marcacao {
+    display: inline-block; background: #ffeb3b; padding: 2px 6px; border-radius: 3px;
+    animation: pisca 0.8s step-end infinite;
+  }
+  @keyframes pisca { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
+</style>
+<div id="pagina">
+  <div id="num-pag">1.</div>
+  <div id="cabecalho-cena" class="sublinhado"></div>
+  <div id="acao-txt"></div>
+  <div id="personagem-txt"></div>
+  <div id="parentetico">(pausa)</div>
+  <div id="dialogo-txt"></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('cabecalho-cena').textContent = c.cena || 'INT. LOCAL - DIA'
+  document.getElementById('acao-txt').textContent = c.acao || 'Ação aqui.'
+  document.getElementById('personagem-txt').textContent = c.personagem || 'PERSONAGEM'
+  document.getElementById('dialogo-txt').innerHTML = (c.dialogo || 'Diálogo aqui.') + ' <span id="marcacao">▌</span>'
+
+  const pagina = document.getElementById('pagina')
+  const easeUp = motion.curva(0.16, 1, 0.3, 1)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // página sobe da base com leve rotação
+  tl.fromTo(pagina, { y: 300, rotation: 3, opacity: 0 },
+    { y: 0, rotation: -1, opacity: 1, duration: 0.65, ease: easeUp }, 0)
+  tl.to(pagina, { rotation: 0, duration: 0.4, ease: 'power2.out' }, 0.65)
+
+  // some deslizando pra cima
+  tl.to(pagina, { y: -400, rotation: -2, opacity: 0, duration: 0.5, ease: 'power2.in' }, D - 0.52)
+
+  motion.pronto(tl)
+})()
+</script>

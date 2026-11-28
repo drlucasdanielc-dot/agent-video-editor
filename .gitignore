@@ -5,6 +5,10 @@ __pycache__/
 node_modules/
 # os dados (vídeos, mídia licenciada): fora do git
 /biblioteca/
+# mas os presets de motion entram
+!/biblioteca/motions/
+!/biblioteca/motions/presets/
+!/biblioteca/motions/presets/*.html
 /projetos/
 /carrosseis/
 /animacoes/

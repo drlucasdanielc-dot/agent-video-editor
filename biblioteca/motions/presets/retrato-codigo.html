@@ -1,0 +1,102 @@
+<script type="application/json" id="preset">{"nome": "Retrato de código", "descricao": "Terminal de código abre na tela e digita linhas de código relacionadas ao que você está falando.", "fundo": "", "duracao": 4.0, "sons": {"digita": {"rotulo": "Digitação", "som": "click-small-03", "intensidade": "baixo"}, "enter": {"rotulo": "Enter", "som": "ui-pop-02", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"titulo": {"tipo": "texto", "rotulo": "Título da janela", "padrao": "claude.py"}, "linha1": {"tipo": "texto", "rotulo": "Linha 1", "padrao": "# Protocolo clínico v2.0"}, "linha2": {"tipo": "texto", "rotulo": "Linha 2", "padrao": "def tratar_paciente(diagnostico):"}, "linha3": {"tipo": "texto", "rotulo": "Linha 3", "padrao": "    if diagnostico == 'urgente':"}, "linha4": {"tipo": "texto", "rotulo": "Linha 4", "padrao": "        return prioridade_maxima()"}, "linha5": {"tipo": "texto", "rotulo": "Linha 5 (opcional)", "padrao": "    return cuidado_padrao()"}}</script>
+<style>
+  #janela {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 960px;
+    background: #1e1e1e; border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.08);
+    will-change: transform, opacity;
+  }
+  #barra {
+    background: #2d2d2d; padding: 18px 24px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .dot { width: 16px; height: 16px; border-radius: 50%; }
+  #titulo-janela {
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 26px; color: rgba(255,255,255,0.5);
+    margin-left: auto; margin-right: auto;
+  }
+  #codigo {
+    padding: 36px 40px; font-family: "Courier New", monospace; font-size: 30px; white-space: pre;
+    line-height: 1.8; min-height: 400px;
+  }
+  .linha-cod { display: flex; gap: 24px; }
+  .num { color: rgba(255,255,255,0.2); min-width: 40px; text-align: right; user-select: none; }
+  .txt { color: #d4d4d4; }
+  /* syntax highlight simples */
+  .kw { color: #569cd6; }
+  .fn { color: #dcdcaa; }
+  .str { color: #ce9178; }
+  .cm { color: #6a9955; font-style: italic; }
+  .cursor-cod { display: inline-block; width: 18px; height: 1.1em; background: #aeafad; vertical-align: middle; margin-left: 2px; animation: pisca 0.6s step-end infinite; }
+  @keyframes pisca { 50% { opacity: 0 } }
+</style>
+<div id="janela">
+  <div id="barra">
+    <div class="dot" style="background:#ff5f56"></div>
+    <div class="dot" style="background:#ffbd2e"></div>
+    <div class="dot" style="background:#27c93f"></div>
+    <div id="titulo-janela"></div>
+  </div>
+  <div id="codigo"></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('titulo-janela').textContent = c.titulo || 'script.py'
+
+  const linhas = [c.linha1, c.linha2, c.linha3, c.linha4, c.linha5].filter(Boolean)
+  const codigo = document.getElementById('codigo')
+
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  function colorir(txt) {
+    const re = /(#.*$)|('[^']*'?|"[^"]*"?)|(def|if|return|class|import|from|for|in|and|or|not|True|False|None)|([A-Za-z_]+)(?=\()/g
+    let saida = '', fim = 0
+    for (const m of txt.matchAll(re)) {
+      const cls = m[1] ? 'cm' : m[2] ? 'str' : m[3] ? 'kw' : 'fn'
+      saida += esc(txt.slice(fim, m.index)) + `<span class="${cls}">${esc(m[0])}</span>`
+      fim = m.index + m[0].length
+    }
+    return saida + esc(txt.slice(fim))
+  }
+
+  const easeUp = motion.curva(0.16, 1, 0.3, 1)
+  const janela = document.getElementById('janela')
+
+  const tl = gsap.timeline({ paused: true })
+
+  // janela abre (escala de 0)
+  tl.fromTo(janela, { scale: 0.6, opacity: 0, y: 60 }, { scale: 1, opacity: 1, y: 0, duration: 0.5, ease: easeUp }, 0)
+
+  // digita linha por linha
+  const tempoTotal = D - 1.0
+  const tempoPorLinha = Math.min(0.7, tempoTotal / Math.max(linhas.length, 1))
+
+  linhas.forEach((linha, i) => {
+    const t0 = 0.6 + i * tempoPorLinha
+    motion.som('digita', t0, tempoPorLinha * 0.8)
+    if (i < linhas.length - 1) motion.som('enter', t0 + tempoPorLinha - 0.1)
+  })
+  motion.aCada((agora) => {
+    let html = ''
+    linhas.forEach((linha, i) => {
+      const p = (agora - (0.6 + i * tempoPorLinha)) / (tempoPorLinha * 0.8)
+      if (p <= 0) return
+      const n = Math.min(linha.length, Math.ceil(p * linha.length))
+      const ultima = i === linhas.length - 1 || agora < 0.6 + (i + 1) * tempoPorLinha
+      html += `<div class="linha-cod"><span class="num">${i + 1}</span><span class="txt">${colorir(linha.slice(0, n))}${ultima ? '<span class="cursor-cod"></span>' : ''}</span></div>`
+    })
+    codigo.innerHTML = html
+  })
+
+  // janela fecha
+  tl.to(janela, { scale: 0.6, opacity: 0, y: 60, duration: 0.4, ease: 'power2.in' }, D - 0.45)
+
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

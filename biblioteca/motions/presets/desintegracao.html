@@ -1,0 +1,106 @@
+<script type="application/json" id="preset">{"nome": "Desintegração", "descricao": "Texto se forma no centro e depois se desintegra em partículas que somem — estilo Thanos.", "fundo": "", "duracao": 3.5, "sons": {"dispersa": {"rotulo": "Dispersão", "som": "ui-pop-02", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto", "padrao": "Tudo muda agora"}, "cor": {"tipo": "texto", "rotulo": "Cor (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #canvas-wrap { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; }
+  #texto-ref {
+    position: absolute; opacity: 0; pointer-events: none;
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 96px; color: #fff; letter-spacing: -2px; padding: 0 60px;
+    text-align: center; line-height: 1.1; white-space: pre-wrap;
+  }
+</style>
+<div id="cena">
+  <canvas id="cv"></canvas>
+  <div id="texto-ref"></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const cor = c.cor || '#ffffff'
+  const textoRef = document.getElementById('texto-ref')
+  textoRef.textContent = c.texto || 'Desintegra'
+  textoRef.style.color = cor
+
+  const cv = document.getElementById('cv')
+  cv.width = 1080; cv.height = 1920
+  const ctx = cv.getContext('2d')
+
+  document.fonts.ready.then(() => {
+    // renderiza texto num canvas auxiliar pra pegar os pixels
+    const tmp = document.createElement('canvas')
+    tmp.width = 1080; tmp.height = 1920
+    const tctx = tmp.getContext('2d')
+    // descobre tamanho
+    let tam = 96
+    tctx.font = `900 ${tam}px "SF Pro", system-ui, sans-serif`
+    tctx.fillStyle = cor
+    tctx.textAlign = 'center'
+    tctx.textBaseline = 'middle'
+    // quebra de linha manual
+    const palavras = (c.texto || 'Desintegra').split(' ')
+    let linhas = [], linha = ''
+    palavras.forEach(p => {
+      const test = linha ? linha + ' ' + p : p
+      if (tctx.measureText(test).width > 960) { linhas.push(linha); linha = p }
+      else linha = test
+    })
+    linhas.push(linha)
+    const lh = tam * 1.15
+    linhas.forEach((l, i) => {
+      tctx.fillText(l, 540, 960 - (linhas.length - 1) * lh / 2 + i * lh)
+    })
+
+    const imgData = tctx.getImageData(0, 0, 1080, 1920)
+    const pixels = []
+    for (let y = 0; y < 1920; y += 3) {
+      for (let x = 0; x < 1080; x += 3) {
+        const i = (y * 1080 + x) * 4
+        if (imgData.data[i + 3] > 80) {
+          pixels.push({ x, y, ox: x, oy: y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: (Math.random() - 0.5) * 8 - 2,
+            alpha: 1, size: Math.random() * 3 + 1 })
+        }
+      }
+    }
+
+    let progress = 0 // 0 = unido, 1 = disperso
+    let fase = 'in' // in | hold | out
+
+    function draw() {
+      ctx.clearRect(0, 0, 1080, 1920)
+      pixels.forEach(p => {
+        const disp = progress
+        const px = p.ox + p.vx * disp * 60
+        const py = p.oy + p.vy * disp * 60
+        ctx.globalAlpha = p.alpha * (1 - disp * 0.9)
+        ctx.fillStyle = cor
+        ctx.fillRect(px, py, p.size + disp * 2, p.size + disp * 2)
+      })
+      ctx.globalAlpha = 1
+    }
+
+    const tl = gsap.timeline({ paused: true,
+      onUpdate: draw
+    })
+
+    // entrada: partículas convergem do nada (progress 1→0)
+    progress = 1
+    tl.to({ p: 1 }, { p: 0, duration: 0.8, ease: motion.curva(0.16, 1, 0.3, 1),
+      onUpdate: function() { progress = this.targets()[0].p } }, 0)
+
+    // pausa
+    tl.to({}, { duration: D - 2.2 }, 0.85)
+
+    // dispersa (progress 0→1)
+    motion.som('dispersa', D - 1.2)
+    tl.to({ p: 0 }, { p: 1, duration: 1.0, ease: 'power2.in',
+      onUpdate: function() { progress = this.targets()[0].p } }, D - 1.2)
+
+    motion.pronto(tl)
+  })
+})()
+</script>

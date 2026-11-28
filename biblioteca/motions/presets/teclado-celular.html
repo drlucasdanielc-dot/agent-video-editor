@@ -1,0 +1,109 @@
+<script type="application/json" id="preset">{"nome": "Teclado do celular", "descricao": "Teclado de celular sobe pela parte de baixo enquanto o texto é digitado tecla por tecla.", "fundo": "", "duracao": 4.0, "sons": {"tecla": {"rotulo": "Cada tecla", "som": "click-small-03", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto digitado", "padrao": "Isso mudou tudo!"}, "app": {"tipo": "texto", "rotulo": "Nome do app / contato", "padrao": "WhatsApp"}}</script>
+<style>
+  #wrapper {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column;
+    will-change: transform, opacity;
+  }
+  #chat-bar {
+    background: rgba(22,22,24,0.95); padding: 20px 32px; display: flex; align-items: center; gap: 20px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  #campo {
+    flex: 1; background: rgba(255,255,255,0.1); border-radius: 40px;
+    padding: 20px 32px; font-family: "SF Pro", system-ui, sans-serif;
+    font-size: 36px; color: #fff; min-height: 72px; display: flex; align-items: center;
+  }
+  #cursor { display: inline-block; width: 2px; height: 1.1em; background: #007aff; vertical-align: middle; margin-left: 2px; }
+  #enviar { width: 72px; height: 72px; border-radius: 50%; background: #007aff;
+    display: flex; align-items: center; justify-content: center; font-size: 32px; color: #fff; flex-shrink: 0; }
+  #teclado {
+    background: rgba(28,28,30,0.97); padding: 16px 10px 24px;
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 12px;
+  }
+  .tecla {
+    background: rgba(255,255,255,0.12); border-radius: 10px; height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 32px; color: #fff; font-weight: 500;
+    will-change: transform, background;
+  }
+  .tecla.ativa { background: rgba(255,255,255,0.35); }
+  #row2 { grid-template-columns: repeat(9, 1fr); padding: 0 50px; }
+  #row3 { grid-template-columns: 1.5fr repeat(7, 1fr) 1.5fr; }
+  #row4 { grid-template-columns: 2fr 5fr 2fr; }
+  #header-kb {
+    background: rgba(22,22,24,0.95); padding: 24px 32px; display: flex; align-items: center; justify-content: space-between;
+    font-family: "SF Pro", system-ui, sans-serif; color: #fff;
+  }
+  #app-nome { font-size: 28px; font-weight: 600; }
+  #fechar-kb { font-size: 28px; color: rgba(255,255,255,0.4); }
+</style>
+<div id="wrapper">
+  <div id="header-kb"><span id="app-nome"></span><span id="fechar-kb">▼</span></div>
+  <div id="chat-bar">
+    <div id="campo"><span id="digitado"></span><span id="cursor">|</span></div>
+    <div id="enviar">↑</div>
+  </div>
+  <div id="teclado">
+    <div class="tecla">q</div><div class="tecla">w</div><div class="tecla">e</div><div class="tecla">r</div>
+    <div class="tecla">t</div><div class="tecla">y</div><div class="tecla">u</div><div class="tecla">i</div>
+    <div class="tecla">o</div><div class="tecla">p</div>
+    <div class="tecla">a</div><div class="tecla">s</div><div class="tecla">d</div><div class="tecla">f</div>
+    <div class="tecla">g</div><div class="tecla">h</div><div class="tecla">j</div><div class="tecla">k</div>
+    <div class="tecla">l</div>
+    <div class="tecla">⇧</div><div class="tecla">z</div><div class="tecla">x</div><div class="tecla">c</div>
+    <div class="tecla">v</div><div class="tecla">b</div><div class="tecla">n</div><div class="tecla">m</div>
+    <div class="tecla">⌫</div>
+    <div class="tecla">123</div><div class="tecla" style="grid-column:span 7;border-radius:30px;">espaço</div><div class="tecla">↩</div>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const texto = c.texto || 'Isso!'
+  document.getElementById('app-nome').textContent = c.app || 'Mensagem'
+
+  const wrapper = document.getElementById('wrapper')
+  const digitado = document.getElementById('digitado')
+  const cursor = document.getElementById('cursor')
+  const teclas = Array.from(document.querySelectorAll('.tecla'))
+  const easeUp = motion.curva(0.16, 1, 0.3, 1)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // sobe teclado
+  tl.fromTo(wrapper, { y: '100%' }, { y: 0, duration: 0.5, ease: easeUp }, 0)
+
+  // pisca cursor
+  vai(cursor, { opacity: 0, duration: 0.4, yoyo: true, ease: 'none' }, 0.6)
+
+  // digita cada caractere
+  const inicio = 0.7
+  const intervalo = Math.min(0.18, (D - 1.2) / Math.max(texto.length, 1))
+  texto.split('').forEach((ch, i) => motion.som('tecla', inicio + i * intervalo))
+  motion.aCada((agora) => {
+    const n = Math.max(0, Math.min(texto.length, Math.floor((agora - inicio) / intervalo + 1)))
+    digitado.textContent = texto.slice(0, n)
+    const atual = n ? texto[n - 1].toLowerCase() : ''
+    const acesa = n && agora - (inicio + (n - 1) * intervalo) < 0.15
+    teclas.forEach(el => el.classList.toggle('ativa', Boolean(acesa) && el.textContent === atual))
+  })
+
+  // envia (flash verde no botão enviar)
+  tl.to(document.getElementById('enviar'), { background: '#34c759', duration: 0.1, yoyo: true, repeat: 1 }, D - 0.6)
+
+  // desce
+  tl.to(wrapper, { y: '100%', duration: 0.4, ease: 'power2.in' }, D - 0.4)
+
+  // repetições finitas, só até o fim do plano: com `repeat: -1` o runtime esticava a linha do tempo e nada aparecia
+  function vai(alvo, props, ini) {
+    const dur = Math.max(0.05, Math.min(props.duration, D - ini))
+    tl.to(alvo, { ...props, duration: dur, repeat: Math.max(0, Math.floor((D - ini) / dur + 1e-6) - 1) }, ini)
+  }
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

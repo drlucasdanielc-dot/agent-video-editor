@@ -14,6 +14,8 @@ O estado do projeto está em `projetos/<slug>/edicao.json` (contrato em `edicao.
 preparam, calculam tempos e renderizam (`uv run ferramentas/<script>.py …`, da raiz). Os arquivos de `etapas/` são o
 "como" de cada ferramenta: leia o de uma etapa quando for fazê-la.
 
+**Vídeos do Dr. Lucas Daniel (odontologia): o guia é `guias/odonto.md`, no lugar do `padrao.md` em todos os passos.**
+
 ## Vídeo novo
 
 1. **Preparar** (`etapas/01-preparar.md`): o projeto, a transcrição, o proxy, o rosto, a voz limpa.

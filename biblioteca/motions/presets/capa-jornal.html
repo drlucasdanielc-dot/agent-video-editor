@@ -1,0 +1,86 @@
+<script type="application/json" id="preset">{"nome": "Capa de jornal", "descricao": "Manchete de jornal clássico que toma a tela — papel envelhecido, fontes serifadas, dateline.", "fundo": "", "duracao": 3.5, "sons": {"impacto": {"rotulo": "Manchete", "som": "ui-pop-02", "intensidade": "medio"}}}</script>
+<script type="application/json" id="campos">{"manchete": {"tipo": "texto", "rotulo": "Manchete principal", "padrao": "DENTISTA REVELA SEGREDO QUE MUDA TUDO"}, "subtitulo": {"tipo": "texto", "rotulo": "Subtítulo", "padrao": "Profissional surpreende com descoberta simples"}, "jornal": {"tipo": "texto", "rotulo": "Nome do jornal", "padrao": "O SAÚDE"}, "data": {"tipo": "texto", "rotulo": "Data / edição", "padrao": "Edição Especial · 2026"}}</script>
+<style>
+  #pagina {
+    position: absolute; inset: 0;
+    background: #f5f0e8;
+    display: flex; flex-direction: column;
+    padding: 60px 64px;
+    font-family: "Georgia", "Times New Roman", serif;
+    will-change: transform, opacity, filter;
+    overflow: hidden;
+  }
+  #pagina::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.25) 100%);
+    pointer-events: none;
+  }
+  #ruido {
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    background-size: 200px; opacity: 0.5; pointer-events: none; mix-blend-mode: multiply;
+  }
+  #cabecalho { border-bottom: 3px solid #1a1a1a; padding-bottom: 20px; margin-bottom: 24px; text-align: center; }
+  #nome-jornal { font-size: 96px; font-weight: 700; color: #1a1a1a; letter-spacing: -2px; text-transform: uppercase; line-height: 1; }
+  #dateline { font-size: 24px; color: #444; letter-spacing: 2px; text-transform: uppercase; margin-top: 8px; }
+  #linha1 { height: 2px; background: #1a1a1a; margin: 16px 0; }
+  #manchete-txt {
+    font-size: 88px; font-weight: 700; color: #1a1a1a; line-height: 1.08;
+    text-transform: uppercase; letter-spacing: -1px; text-align: center;
+    margin: 24px 0;
+    border-top: 4px solid #1a1a1a; border-bottom: 4px solid #1a1a1a;
+    padding: 24px 0;
+  }
+  #subtitulo-txt {
+    font-size: 36px; color: #2a2a2a; text-align: center; line-height: 1.4;
+    font-style: italic; margin-top: 16px;
+  }
+  #linha2 { height: 1px; background: #888; margin: 24px 0; }
+  #colunas { display: flex; gap: 32px; color: #333; font-size: 26px; line-height: 1.6; flex: 1; }
+  .col { flex: 1; }
+</style>
+<div id="pagina">
+  <div id="ruido"></div>
+  <div id="cabecalho">
+    <div id="nome-jornal"></div>
+    <div id="dateline"></div>
+  </div>
+  <div id="linha1"></div>
+  <div id="manchete-txt"></div>
+  <div id="subtitulo-txt"></div>
+  <div id="linha2"></div>
+  <div id="colunas">
+    <div class="col">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud.</div>
+    <div class="col">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.</div>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('nome-jornal').textContent = c.jornal || 'O JORNAL'
+  document.getElementById('dateline').textContent = c.data || 'Edição Especial'
+  document.getElementById('manchete-txt').textContent = c.manchete || 'MANCHETE AQUI'
+  document.getElementById('subtitulo-txt').textContent = c.subtitulo || ''
+
+  const pagina = document.getElementById('pagina')
+  const manchete = document.getElementById('manchete-txt')
+  const easeIn = motion.curva(0.16, 1, 0.3, 1)
+
+  motion.som('impacto', 0.15)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // página inteira cai do topo com leve rotação
+  tl.fromTo(pagina, { y: '-105%', rotation: -2, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 0.65, ease: easeIn }, 0)
+
+  // manchete dá uma pulsada
+  tl.to(manchete, { scale: 1.03, duration: 0.12, yoyo: true, repeat: 1 }, 0.7)
+
+  // sai caindo
+  tl.to(pagina, { y: '105%', rotation: 2, opacity: 0, duration: 0.5, ease: 'power2.in' }, D - 0.52)
+
+  motion.pronto(tl)
+})()
+</script>

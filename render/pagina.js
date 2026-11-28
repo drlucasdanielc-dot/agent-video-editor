@@ -362,7 +362,8 @@
   var legendaDe = (lg) => ({
     ligada: lg?.ligada ?? true,
     modo: lg?.modo === "frase" ? "frase" : "palavra",
-    ajustes: lg?.ajustes && typeof lg.ajustes === "object" ? lg.ajustes : {}
+    ajustes: lg?.ajustes && typeof lg.ajustes === "object" ? lg.ajustes : {},
+    ...typeof lg?.y === "number" ? { y: lg.y } : {}
   });
   var HERDADOS = ["tipo", "formato", "largura", "altura", "descricao", "palavras", "descricao_ia", "origem", "ia", "arquivo", "proxy", "cortes"];
   async function itemBanco(id) {
@@ -1201,7 +1202,7 @@
       if (prox) fim = Math.min(fim, prox.ini);
       const plano = ps.find((p) => p.inicio <= fala + 1e-3 && fala < p.fim);
       const zona = zonas.find((z) => z.ini <= fala + 1e-3 && fala < z.fim) ?? null;
-      let y = alturaDaLegenda(plano?.tipo, zona);
+      let y = !zona && lg.y != null ? lg.y : alturaDaLegenda(plano?.tipo, zona);
       for (const z of zonas) if (z !== zona && z.card && z.ini < fim && b.ini < z.fim) y = desviar(y, z.card);
       return { ...b, fim, y };
     });

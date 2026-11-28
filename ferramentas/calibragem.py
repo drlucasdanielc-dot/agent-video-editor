@@ -36,7 +36,14 @@ mensagem pronta para mostrar.
 """
 import argparse
 import bisect
-import fcntl
+try:
+    import fcntl as _fcntl
+    def _lock(f, exclusive=True): _fcntl.flock(f, _fcntl.LOCK_EX if exclusive else _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+    def _unlock(f): _fcntl.flock(f, _fcntl.LOCK_UN)
+except ModuleNotFoundError:
+    import msvcrt as _msvcrt
+    def _lock(f, exclusive=True): _msvcrt.locking(f.fileno(), _msvcrt.LK_NBLCK if not exclusive else _msvcrt.LK_LOCK, 1)
+    def _unlock(f): _msvcrt.locking(f.fileno(), _msvcrt.LK_UNLCK, 1)
 import json
 import os
 import re
@@ -103,11 +110,11 @@ def _trava(nome: str = '.trava', bloquear: bool = True):
     """Uma trava entre processos (o servidor e o trabalho de fundo mexem no mesmo referencia.json)."""
     REFS.mkdir(parents=True, exist_ok=True)
     with open(REFS / nome, 'a') as f:
-        fcntl.flock(f, fcntl.LOCK_EX if bloquear else fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _lock(f, exclusive=bloquear)
         try:
             yield
         finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+            _unlock(f)
 
 
 def pasta(id: str) -> Path:

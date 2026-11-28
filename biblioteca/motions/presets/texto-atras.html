@@ -1,0 +1,114 @@
+<script type="application/json" id="preset">{"nome": "Texto atrás", "descricao": "Ilusão de texto passando atrás de um objeto — o texto entra grande, some no centro (como se passasse por trás de algo) e reaparece do outro lado.", "fundo": "", "duracao": 2.5}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto", "padrao": "POR TRÁS"}, "cor": {"tipo": "texto", "rotulo": "Cor do texto (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; overflow: hidden; }
+
+  /* camada de fundo — onde o texto "entra" antes de passar atrás */
+  #texto-layer-tras {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    will-change: transform, opacity, clip-path;
+    z-index: 1;
+  }
+  /* "objeto" no meio — simula o elemento que está na frente */
+  #objeto-frente {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px; height: 500px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  #forma-frente {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(20,20,30,0.95) 60%, rgba(20,20,30,0) 100%);
+    will-change: opacity;
+  }
+  /* anel de luz sugerindo uma forma na frente */
+  #anel-frente {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 500px; height: 500px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.08);
+    z-index: 3;
+  }
+  /* camada da frente — onde o texto reaparece do outro lado */
+  #texto-layer-frente {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    will-change: transform, opacity, clip-path;
+    z-index: 4;
+  }
+  .txt-estilo {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 130px; letter-spacing: -3px; white-space: nowrap;
+    text-shadow: 0 2px 32px rgba(0,0,0,0.6);
+  }
+</style>
+<div id="cena">
+  <!-- texto que começa do lado esquerdo (z baixo) -->
+  <div id="texto-layer-tras">
+    <span class="txt-estilo" id="txt-tras"></span>
+  </div>
+
+  <!-- sombra da "forma" que está na frente -->
+  <div id="objeto-frente">
+    <div id="forma-frente"></div>
+  </div>
+  <div id="anel-frente"></div>
+
+  <!-- texto que sai do lado direito (z alto — "passou por trás" e reapareceu) -->
+  <div id="texto-layer-frente">
+    <span class="txt-estilo" id="txt-frente"></span>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const cor = c.cor || '#fff'
+  const texto = c.texto || 'POR TRÁS'
+
+  document.getElementById('txt-tras').textContent = texto
+  document.getElementById('txt-tras').style.color = cor
+  document.getElementById('txt-frente').textContent = texto
+  document.getElementById('txt-frente').style.color = cor
+
+  const layerTras = document.getElementById('texto-layer-tras')
+  const layerFrente = document.getElementById('texto-layer-frente')
+  const formaFrente = document.getElementById('forma-frente')
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+
+  // O truque: texto-layer-tras move de x=-600 até x=0 e vai ficando invisível
+  // forma-frente está no meio cobrindo o texto
+  // texto-layer-frente começa a aparecer de x=0 até x=+600 (como se saísse do outro lado)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // estado inicial
+  gsap.set(layerTras, { x: -700, opacity: 1 })
+  gsap.set(layerFrente, { x: 0, opacity: 0 })
+  gsap.set(formaFrente, { opacity: 1 })
+
+  // fase 1: texto entra pela esquerda, chega no centro, começa a sumir (vai "atrás")
+  tl.to(layerTras, { x: 0, duration: 0.65, ease: 'power2.inOut' }, 0)
+  // quando chega no centro, começa a desaparecer (como se passasse por trás)
+  tl.to(layerTras, { opacity: 0, duration: 0.25, ease: 'power2.in' }, 0.5)
+
+  // fase 2: texto reaparece do outro lado ("saiu por trás")
+  tl.set(layerFrente, { x: 0, opacity: 0 }, 0.6)
+  tl.to(layerFrente, { opacity: 1, duration: 0.2, ease: 'power2.out' }, 0.65)
+  tl.to(layerFrente, { x: 700, duration: 0.65, ease: 'power2.inOut' }, 0.65)
+
+  // leve pulso da forma no centro durante a passagem
+  tl.to(formaFrente, { scale: 1.08, duration: 0.15, ease: 'power2.out' }, 0.5)
+  tl.to(formaFrente, { scale: 1, duration: 0.2, ease: 'power2.in' }, 0.65)
+
+  // fade out do anel no final
+  tl.to(formaFrente, { opacity: 0, duration: 0.4, ease: 'power2.in' }, D - 0.45)
+
+  motion.pronto(tl)
+})()
+</script>

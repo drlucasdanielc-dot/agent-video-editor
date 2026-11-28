@@ -6,10 +6,29 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
+# o chip de vídeo (videotoolbox) só existe no Mac; no resto, os codificadores do processador
+MAC = sys.platform == 'darwin'
+HWACCEL = ['-hwaccel', 'videotoolbox'] if MAC else []
+# o navegador do render: fora do Mac, o Google Chrome instalado (o headless shell não decodifica H.264)
+CANAL = 'chromium' if MAC else 'chrome'
+PRORES = ['-c:v', 'prores_videotoolbox' if MAC else 'prores_ks', '-profile:v', '4444',
+          *([] if MAC else ['-pix_fmt', 'yuva444p10le'])]
+
+
+def codificador(codec: str, q: int = 65) -> list[str]:
+    """Os argumentos do vídeo H.264 ou HEVC (`q`: a qualidade do videotoolbox; fora do Mac, o CRF equivalente)."""
+    hevc = codec == 'hevc'
+    if MAC:
+        cv = ['-c:v', f'{codec}_videotoolbox', '-q:v', str(q)]
+    else:
+        cv = ['-c:v', 'libx265' if hevc else 'libx264', '-preset', 'medium' if hevc else 'veryfast',
+              '-crf', str((20 if hevc else 19) if q < 75 else 16)]
+    return [*cv, *(['-tag:v', 'hvc1'] if hevc else [])]
 # fora do git: a biblioteca (o que serve a qualquer vídeo; copia-se entre máquinas, por cima) e os projetos de cada um
 BIBLIOTECA = RAIZ / 'biblioteca'
 PROJETOS = RAIZ / 'projetos'

@@ -1,0 +1,112 @@
+<script type="application/json" id="preset">{"nome": "Vídeo em camadas", "descricao": "Simula múltiplas camadas de tela empilhadas com profundidade — como abrir várias janelas de vídeo ao mesmo tempo.", "fundo": "", "duracao": 3.0}</script>
+<script type="application/json" id="campos">{"titulo": {"tipo": "texto", "rotulo": "Título principal", "padrao": "LAYER 01"}, "subtitulo": {"tipo": "texto", "rotulo": "Subtítulo", "padrao": "VIDEO STACK"}, "cor": {"tipo": "texto", "rotulo": "Cor de destaque (hex)", "padrao": "#00d4ff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; perspective: 1000px; perspective-origin: 50% 45%; }
+  .camada {
+    position: absolute; left: 50%; top: 50%;
+    width: 800px; height: 450px;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .camada-inner {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 32px;
+    position: relative;
+  }
+  .camada-barra {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+  }
+  .dot-c { width: 14px; height: 14px; border-radius: 50%; }
+  .camada-titulo {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 52px; color: #fff; letter-spacing: -1px; margin-top: auto;
+  }
+  .camada-sub {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 500;
+    font-size: 24px; letter-spacing: 3px; text-transform: uppercase;
+    margin-top: 8px;
+  }
+  .camada-num {
+    position: absolute; top: 28px; right: 32px;
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 20px;
+    color: rgba(255,255,255,0.3); font-weight: 700;
+  }
+  /* scanline para dar vibe de tela */
+  .scanline {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  }
+</style>
+<div id="cena"></div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const cor = c.cor || '#00d4ff'
+  const titulo = c.titulo || 'LAYER 01'
+  const sub = c.subtitulo || 'VIDEO STACK'
+
+  const configs = [
+    { bg: '#0a0a0f', accent: cor, num: '03', zOff: -160, yOff: 60 },
+    { bg: '#0f0a1a', accent: '#ff6b6b', num: '02', zOff: -80, yOff: 30 },
+    { bg: '#0a1a1f', accent: cor, num: '01', zOff: 0, yOff: 0 },
+  ]
+
+  const cena = document.getElementById('cena')
+  const camadas = []
+
+  configs.forEach((cfg, i) => {
+    const div = document.createElement('div')
+    div.className = 'camada'
+    div.style.transform = `translate(-50%, -50%) translateZ(${cfg.zOff}px) translateY(${cfg.yOff}px)`
+    div.innerHTML = `
+      <div class="camada-inner" style="background:${cfg.bg}; border: 1px solid ${i === 2 ? cfg.accent : 'rgba(255,255,255,0.08)'}">
+        <div class="camada-barra">
+          <div class="dot-c" style="background:#ff5f56"></div>
+          <div class="dot-c" style="background:#ffbd2e"></div>
+          <div class="dot-c" style="background:#27c93f"></div>
+        </div>
+        <div class="camada-num">LAYER ${cfg.num}</div>
+        <div class="camada-titulo" style="${i === 2 ? '' : 'opacity:0.4;font-size:36px'}">${i === 2 ? titulo : '████████'}</div>
+        <div class="camada-sub" style="color:${cfg.accent};${i === 2 ? '' : 'opacity:0.3'}">${i === 2 ? sub : '██████'}</div>
+        <div class="scanline"></div>
+      </div>
+    `
+    cena.appendChild(div)
+    camadas.push(div)
+  })
+
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+  const tl = gsap.timeline({ paused: true })
+
+  // estado inicial: todas empilhadas, invisíveis
+  gsap.set(camadas, { opacity: 0, rotateX: 20, scale: 0.85 })
+
+  // entram em sequência do fundo para frente
+  camadas.forEach((cam, i) => {
+    const t = i * 0.18
+    tl.to(cam, { opacity: 1, rotateX: 0, scale: 1, duration: 0.5, ease: easeOut }, t)
+  })
+
+  // leve flutuação das camadas de trás
+  vai(camadas[0], { y: -15, duration: 1.5, yoyo: true, ease: 'sine.inOut' }, 0.8)
+  vai(camadas[1], { y: -8, duration: 1.2, yoyo: true, ease: 'sine.inOut' }, 0.9)
+
+  // saída: se afastam para o fundo
+  tl.to(camadas, {
+    opacity: 0, z: -300, duration: 0.5, stagger: { from: 'end', amount: 0.1 }, ease: 'power2.in'
+  }, D - 0.6)
+
+  // repetições finitas, só até o fim do plano: com `repeat: -1` o runtime esticava a linha do tempo e nada aparecia
+  function vai(alvo, props, ini) {
+    const dur = Math.max(0.05, Math.min(props.duration, D - ini))
+    tl.to(alvo, { ...props, duration: dur, repeat: Math.max(0, Math.floor((D - ini) / dur + 1e-6) - 1) }, ini)
+  }
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

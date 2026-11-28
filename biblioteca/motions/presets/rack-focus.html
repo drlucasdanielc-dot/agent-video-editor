@@ -1,0 +1,111 @@
+<script type="application/json" id="preset">{"nome": "Rack focus", "descricao": "Overlay de desfoque progressivo nas bordas que simula foco de câmera — foco puxa para o centro e texto aparece em foco.", "fundo": "", "duracao": 2.5}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto em foco", "padrao": "Foco total"}, "subtexto": {"tipo": "texto", "rotulo": "Subtexto", "padrao": "nisso aqui"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; }
+  /* vinheta de desfoque nas bordas */
+  #blur-borda {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 50%,
+      transparent 0%, transparent 40%,
+      rgba(0,0,0,0.3) 70%, rgba(0,0,0,0.6) 100%);
+    will-change: opacity;
+    pointer-events: none;
+  }
+  #blur-overlay {
+    position: absolute; inset: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    will-change: filter;
+    /* mascara: só borramos as bordas */
+    -webkit-mask-image: radial-gradient(ellipse 55% 45% at 50% 50%, transparent 50%, black 85%);
+    mask-image: radial-gradient(ellipse 55% 45% at 50% 50%, transparent 50%, black 85%);
+    pointer-events: none;
+  }
+  #texto-foco {
+    position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%);
+    text-align: center;
+    will-change: opacity, filter;
+  }
+  #txt-principal {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 96px; color: #fff; letter-spacing: -2px;
+    text-shadow: 0 2px 32px rgba(0,0,0,0.6);
+    display: block;
+  }
+  #txt-sub {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 500;
+    font-size: 48px; color: rgba(255,255,255,0.75); letter-spacing: 2px;
+    text-transform: uppercase; display: block; margin-top: 12px;
+  }
+  /* círculo de foco (como visor de câmera) */
+  #circulo-foco {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 480px; height: 480px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15);
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+  #circulo-foco::before {
+    content: ''; position: absolute; inset: 20px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  /* linhas de foco (cantos) */
+  .foco-linha {
+    position: absolute; background: rgba(255,255,255,0.4);
+  }
+</style>
+<div id="cena">
+  <div id="blur-overlay"></div>
+  <div id="blur-borda"></div>
+  <div id="circulo-foco"></div>
+  <div id="texto-foco">
+    <span id="txt-principal"></span>
+    <span id="txt-sub"></span>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('txt-principal').textContent = c.texto || 'Foco'
+  if (c.subtexto) document.getElementById('txt-sub').textContent = c.subtexto
+  else document.getElementById('txt-sub').remove()
+
+  const blurOverlay = document.getElementById('blur-overlay')
+  const blurBorda = document.getElementById('blur-borda')
+  const textoFoco = document.getElementById('texto-foco')
+  const circulo = document.getElementById('circulo-foco')
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // começa sem blur nas bordas, texto desfocado
+  gsap.set(textoFoco, { opacity: 0, filter: 'blur(20px)' })
+  gsap.set(blurBorda, { opacity: 0 })
+  gsap.set(circulo, { scale: 1.5, opacity: 0 })
+
+  // rack in: borda escurece, texto foca
+  tl.to(blurBorda, { opacity: 1, duration: 0.5 }, 0)
+  tl.to(blurOverlay, { backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', duration: 0.6 }, 0)
+  tl.to(circulo, { scale: 1, opacity: 1, duration: 0.6, ease: easeOut }, 0.1)
+  tl.to(textoFoco, { opacity: 1, filter: 'blur(0px)', duration: 0.5, ease: easeOut }, 0.2)
+
+  // leve pulsação do círculo
+  vai(circulo, { scale: 1.05, duration: 0.8, yoyo: true, ease: 'sine.inOut' }, 0.8)
+
+  // rack out: desfoca de volta
+  tl.to(textoFoco, { opacity: 0, filter: 'blur(16px)', duration: 0.5, ease: 'power2.in' }, D - 0.6)
+  tl.to([blurBorda, circulo], { opacity: 0, duration: 0.4, ease: 'power2.in' }, D - 0.55)
+  tl.to(blurOverlay, { backdropFilter: 'blur(0px)', WebkitBackdropFilter: 'blur(0px)', duration: 0.5 }, D - 0.55)
+
+  // repetições finitas, só até o fim do plano: com `repeat: -1` o runtime esticava a linha do tempo e nada aparecia
+  function vai(alvo, props, ini) {
+    const dur = Math.max(0.05, Math.min(props.duration, D - ini))
+    tl.to(alvo, { ...props, duration: dur, repeat: Math.max(0, Math.floor((D - ini) / dur + 1e-6) - 1) }, ini)
+  }
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

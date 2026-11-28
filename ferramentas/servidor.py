@@ -1934,9 +1934,13 @@ class Handler(SimpleHTTPRequestHandler):
 Handler.extensions_map |= {'.mjs': 'text/javascript', '.webm': 'video/webm', '.m4a': 'audio/mp4', '.cube': 'text/plain'}
 
 
+class Servidor(ThreadingHTTPServer):
+    request_queue_size = 128  # vários navegadores abrindo a página juntos: com a fila padrão (5), o Windows recusa
+
+
 def servir(porta: int = 0) -> ThreadingHTTPServer:
     """Sobe o servidor numa thread (porta 0 = livre) e devolve-o; a porta fica em `.server_address[1]`."""
-    srv = ThreadingHTTPServer(('127.0.0.1', porta), Handler)
+    srv = Servidor(('127.0.0.1', porta), Handler)
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
@@ -1951,7 +1955,11 @@ def limpar_caches_parados(dias: float = CACHE_DIAS) -> list[tuple[str, int]]:
     """Apaga o cache do render (`.cache/camadas` e `.cache/trechos`: refeitos por um render novo) dos projetos aprovados
     e parados há `dias` dias (a data do card, `ultima_edicao`). Pula o que tem um render rodando ou a camada travada.
     Devolve [(slug, bytes liberados)]."""
-    import fcntl
+    try:
+        import fcntl as _fcntl
+        _has_fcntl = True
+    except ModuleNotFoundError:
+        _has_fcntl = False
     import time
     ocupados, limite, feitos = renders_rodando(), time.time() - dias * 86400, []
     for p in projetos():
@@ -1962,7 +1970,8 @@ def limpar_caches_parados(dias: float = CACHE_DIAS) -> list[tuple[str, int]]:
         trava = cache / 'camadas.trava'
         with open(trava, 'a') as f:
             try:
-                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # um render fotografando: fica para a próxima
+                if _has_fcntl:
+                    _fcntl.flock(f, _fcntl.LOCK_EX | _fcntl.LOCK_NB)  # um render fotografando: fica para a próxima
             except BlockingIOError:
                 continue
             n = sum(tamanho(a) for a in alvos)
@@ -2010,4 +2019,4 @@ if __name__ == '__main__':
     threading.Thread(target=_limpar_de_hora_em_hora, daemon=True).start()  # o cache do render dos aprovados parados
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORTA', PORTA))
     print(f'Editor: http://localhost:{porta}/app/')
-    ThreadingHTTPServer(('127.0.0.1', porta), Handler).serve_forever()
+    Servidor(('127.0.0.1', porta), Handler).serve_forever()

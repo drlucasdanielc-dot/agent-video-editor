@@ -38,7 +38,11 @@ O cache (`projetos/<slug>/.cache/`): a foto de cada trecho da camada (`camadas/<
 página dá a ele) e o áudio pronto, com o −14 LUFS (`audio.json` + `audio.wav`). Numa revisão, só os trechos que mudaram
 são fotografados de novo e o áudio só é refeito se algo nele mudou.
 """
-import fcntl
+try:
+    import fcntl as _fcntl
+    _HAS_FCNTL = True
+except ModuleNotFoundError:
+    _HAS_FCNTL = False
 import hashlib
 import json
 import math
@@ -56,7 +60,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import servidor  # noqa: E402
-from base import BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler, ler_json, pasta  # noqa: E402
+from base import CANAL, BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler, ler_json, pasta  # noqa: E402
 from montagem import audio, exportacao, legenda, look, render_quadros, sons  # noqa: E402
 from montagem.exportacao import dur_saida  # noqa: E402
 
@@ -178,7 +182,7 @@ def ler_pagina(url: str) -> dict:
     (null se a página não os tiver). Do 18: exportacao._trechos."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel='chromium')
+        browser = pw.chromium.launch(channel=CANAL)
         try:
             pg = render_quadros.abrir_render(browser, url)
             return pg.evaluate("""async () => {
@@ -656,6 +660,10 @@ def render(slug: str, final: bool = False, saida: str | None = None, pasta_saida
         trechos = r['trechos'] or []
         print(f"      {len(trechos)} trechos de insert/motion, {len(r['sons'] or [])} sons, {len(r['transicoes'] or [])} transições, "
               f"{len((r['legenda'] or {}).get('blocos') or [])} blocos de legenda", flush=True)
+        lg = edicao.get('legenda') or {}
+        if lg.get('estilo') == 'destaque' and r.get('legenda'):
+            r['legenda']['blocos'] = legenda.destacar(r['legenda']['blocos'], r.get('palavras') or [], lg.get('titulos'),
+                                                      lg.get('heroi'), lg.get('flashes'))
         fase('pagina')
 
         print('[3/5] Fotos da camada dos inserts', flush=True)
@@ -824,6 +832,13 @@ def receita_do_audio(p: Path, edicao: dict, fonte: dict, clipes: list[dict], tra
     fator = sons.fator_da_voz(db_voz)  # os sons na mesma relação com a voz deste vídeo que nas referências
     eventos = [{**ev, 'ganho': float(ev.get('ganho', sons.INTENSIDADES['baixo'])) * fator} for ev in r['sons'] or []]
     eventos += sons_das_midias(edicao, r.get('planos') or [])
+    # os cartões do estilo `destaque`: um whoosh na caixa de título e um pop em cada tópico, no instante em que surgem
+    for b in (r.get('legenda') or {}).get('blocos') or []:
+        sid, ataque, intensidade = {'Titulo': ('whoosh-suave', 0.26, 'medio'), 'Topico': ('ui-pop-02', 0.014, 'medio')}.get(b.get('estilo'), (None, 0, ''))
+        if b.get('som'):  # o texto herói e os clarões dizem o som deles
+            sid, intensidade, ataque = b['som'], 'medio', sons.ataque(b['som'])
+        if sid:
+            eventos.append({'som': sid, 't': max(float(b['ini']) + 0.08 - ataque, 0), 'ganho': sons.INTENSIDADES[intensidade] * fator})
     extras = falas_extras(p, edicao, transcricao, clipes, saida)
     eventos += extras
     a = som(p, edicao, fonte, clipes, transcricao, avisos)
@@ -1021,14 +1036,16 @@ def _cadeado_camadas(p: Path, esperar: bool):
     arq.parent.mkdir(parents=True, exist_ok=True)
     with open(arq, 'w') as f:
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | (0 if esperar else fcntl.LOCK_NB))
+            if _HAS_FCNTL:
+                _fcntl.flock(f, _fcntl.LOCK_EX | (0 if esperar else _fcntl.LOCK_NB))
         except BlockingIOError:
             yield False
             return
         try:
             yield True
         finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+            if _HAS_FCNTL:
+                _fcntl.flock(f, _fcntl.LOCK_UN)
 
 
 def pre_render(slug: str, final: bool = False) -> None:
@@ -1120,7 +1137,7 @@ def _previa_motion(args: tuple[str, float, str, int]) -> str:
     mp4 = Path(destino)
     FPS = 30
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel='chromium')
+        browser = pw.chromium.launch(channel=CANAL)
         try:
             pg = browser.new_page(viewport={'width': 360, 'height': 640}, device_scale_factor=2)
             pg.goto(f'http://127.0.0.1:{porta}/render/motion.html?preset={mid}&formato=vertical&tocar=1', wait_until='load', timeout=60_000)
@@ -1351,10 +1368,12 @@ if __name__ == '__main__':
         # navegadores) travaram todos por falta de memória e de rede (2026-10-20)
         fila = open(PROJETOS / '.export-4k.trava', 'w')
         try:
-            fcntl.flock(fila, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if _HAS_FCNTL:
+                _fcntl.flock(fila, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
         except BlockingIOError:
             print('Há outro export em 4K rodando: este espera a vez na fila.', flush=True)
-            fcntl.flock(fila, fcntl.LOCK_EX)
+            if _HAS_FCNTL:
+                _fcntl.flock(fila, _fcntl.LOCK_EX)
     if '--saida' in sys.argv or '--saidas' in sys.argv:  # o export das saídas: uma (--saida <id>) ou todas (--saidas)
         slug = sys.argv[1]
         ids = [sys.argv[sys.argv.index('--saida') + 1]] if '--saida' in sys.argv else [

@@ -87,9 +87,12 @@ def pasta_livre(base: str) -> Path:
 
 
 def clonar(de: Path, para: Path) -> None:
-    """Clone do APFS (instantâneo, sem ocupar espaço); entre volumes diferentes, uma cópia comum."""
+    """Clone do APFS (instantâneo, sem ocupar espaço); entre volumes diferentes ou no Windows, uma cópia comum."""
     para.parent.mkdir(parents=True, exist_ok=True)
-    if subprocess.run(['cp', '-c', str(de), str(para)], capture_output=True).returncode:
+    if sys.platform == 'darwin':
+        if subprocess.run(['cp', '-c', str(de), str(para)], capture_output=True).returncode:
+            shutil.copy2(de, para)
+    else:
         shutil.copy2(de, para)
 
 
@@ -108,7 +111,8 @@ def proxy_e_rosto(video: Path, pasta: Path) -> dict:
     tmp = destino.with_name(destino.stem + '.parte.mp4')
     escala = "scale='if(gt(iw,ih),-2,720)':'if(gt(iw,ih),720,-2)'"
     try:
-        medida = rosto.medir(video, junto=['-vf', escala, '-c:v', 'h264_videotoolbox', '-b:v', '3M', '-force_key_frames', 'expr:gte(t,n_forced*0.5)',
+        medida = rosto.medir(video, junto=['-vf', escala, '-c:v', 'libx264', '-preset', 'ultrafast', '-b:v', '3M',
+                                           '-force_key_frames', 'expr:gte(t,n_forced*0.5)',
                                            '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', str(tmp)])
         tmp.replace(destino)
     finally:
@@ -296,6 +300,10 @@ def preparar(video: Path, nome: str, pasta: Path, briefing: str | None, categori
         ex.passo('transcricao', transcricao)
 
     def voz_limpa():
+        if sys.platform == 'win32':
+            # DeepFilterNet não suporta Windows — pula a limpeza e usa o áudio original
+            res['voz_lufs'] = round(voz.lufs(fala, como_voz=True), 1)
+            return {'resumo': f'pulado no Windows ({_s(res["voz_lufs"])} LUFS)'}
         arq = voz.limpar(fala, midia / 'voz' / 'f1_leve.wav', 'leve')
         res['voz_lufs'] = round(voz.lufs(arq, como_voz=True), 1)
         return {'resumo': f'{_s(res["voz_lufs"])} LUFS'}

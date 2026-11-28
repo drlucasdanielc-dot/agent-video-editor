@@ -1,0 +1,75 @@
+<script type="application/json" id="preset">{"nome": "Passo a passo (tela dividida)", "descricao": "Fundo quadriculado da marca, cabeçalho \"Passo N\" e até 4 itens (ou uma imagem) entrando nas palavras. Feito para a tela dividida com ele numa caixa embaixo (ator {modo: caixa, y: 0.75, escala: 0.8}).", "fundo": "gradiente", "duracao": 5.0, "sons": {"pop": {"rotulo": "Item aparece", "som": "ui-pop-02", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"rotulo": {"tipo": "texto", "rotulo": "Palavra do cabeçalho", "padrao": "Passo"}, "numero": {"tipo": "texto", "rotulo": "Número", "padrao": "1"}, "titulo": {"tipo": "texto", "rotulo": "Título", "padrao": "Avaliação"}, "itens": {"tipo": "texto", "rotulo": "Itens (até 4, separados por |)", "padrao": "Conversa|Exame clínico|Tomografia"}, "tempos": {"tipo": "texto", "rotulo": "Quando cada item entra (s, separados por vírgula)", "padrao": "0.8,1.8,2.8"}, "imagem": {"tipo": "imagem", "rotulo": "Imagem do banco (no lugar dos itens)", "padrao": ""}}</script>
+<style>
+  #cena { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif;
+    background: radial-gradient(90% 55% at 50% 30%, #173456 0%, #0d1f38 62%, #09162a 100%); }
+  #grade { position: absolute; left: -90px; top: -90px; right: -90px; bottom: -90px;
+    background-image: linear-gradient(rgba(255,255,255,0.075) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.075) 2px, transparent 2px);
+    background-size: 90px 90px; }
+  #conteudo { position: absolute; left: 90px; right: 90px; top: 170px; height: 820px; }
+  #cab { display: flex; justify-content: center; align-items: baseline; gap: 26px; color: #fff; }
+  #rotulo { font-weight: 700; font-size: 92px; letter-spacing: -2px; }
+  #numero { font-family: "Instrument Serif", serif; font-style: italic; font-size: 190px; line-height: 1; color: #3db489; }
+  #titulo { text-align: center; margin-top: 4px; }
+  #titulo span { display: inline-block; background: #173b4b; color: #fff; font-weight: 700; font-size: 54px; padding: 16px 34px; }
+  #itens { margin-top: 40px; display: flex; flex-direction: column; gap: 20px; }
+  .item { display: flex; align-items: center; gap: 30px; background: #f4f6f8; color: #0d1f38; border-radius: 26px; padding: 18px 34px;
+    font-size: 50px; font-weight: 600; box-shadow: 0 18px 44px rgba(0,0,0,0.4); }
+  .item b { flex: none; width: 66px; height: 66px; border-radius: 50%; background: #3db489; display: flex; align-items: center; justify-content: center; }
+  .item svg { width: 40px; height: 40px; }
+  #foto { margin: 40px auto 0; width: 900px; height: 430px; border-radius: 30px; overflow: hidden; border: 6px solid #fff; box-shadow: 0 24px 60px rgba(0,0,0,0.5); background: #000; }
+  #foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+<div id="cena">
+  <div id="grade"></div>
+  <div id="conteudo">
+    <div id="cab"><span id="rotulo"></span><span id="numero"></span></div>
+    <div id="titulo"><span></span></div>
+    <div id="itens"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const el = (id) => document.getElementById(id)
+  el('rotulo').textContent = c.rotulo || ''
+  el('numero').textContent = c.numero ? c.numero + '.' : ''
+  document.querySelector('#titulo span').textContent = c.titulo || ''
+  if (!c.titulo) el('titulo').style.display = 'none'
+  const entrada = motion.curva(0.25, 0.1, 0.1, 1)
+  const salto = motion.curva(0.34, 1.4, 0.64, 1)
+  const tl = gsap.timeline({ paused: true })
+  tl.to({}, { duration: D }, 0)
+  // o cabeçalho já aparece no 1º quadro: nunca o fundo vazio
+  tl.fromTo('#cab', { opacity: 0.35, scale: 0.9, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: entrada }, 0)
+  tl.fromTo('#titulo', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: entrada }, 0.2)
+  if (c.imagem) {
+    const foto = document.createElement('div')
+    foto.id = 'foto'
+    const img = document.createElement('img')
+    img.src = c.imagem
+    foto.appendChild(img)
+    el('itens').replaceWith(foto)
+    const t = Math.min(parseFloat(c.tempos) || 0.6, Math.max(D - 0.5, 0))
+    motion.som('pop', t)
+    tl.fromTo(foto, { opacity: 0, scale: 0.8, y: 80 }, { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: salto }, t)
+  } else {
+    const tempos = String(c.tempos || '').split(',').map(parseFloat)
+    String(c.itens || '').split('|').map((s) => s.trim()).filter(Boolean).slice(0, 4).forEach((texto, i) => {
+      const item = document.createElement('div')
+      item.className = 'item'
+      item.innerHTML = '<b><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></b><span></span>'
+      item.querySelector('span').textContent = texto
+      el('itens').appendChild(item)
+      const t = Math.min(Number.isFinite(tempos[i]) ? tempos[i] : 0.8 + i, Math.max(D - 0.45, 0))
+      motion.som('pop', t)
+      tl.fromTo(item, { opacity: 0, x: -90, scale: 0.92 }, { opacity: 1, x: 0, scale: 1, duration: 0.45, ease: salto }, t)
+    })
+  }
+  // a cena nunca para: a grade anda devagar e o conteúdo se aproxima
+  tl.fromTo('#grade', { x: 0, y: 0 }, { x: 45, y: 60, duration: D, ease: 'none' }, 0)
+  tl.fromTo('#conteudo', { scale: 1 }, { scale: 1.035, duration: D, ease: 'none', transformOrigin: '50% 40%' }, 0)
+  motion.pronto(tl)
+})()
+</script>

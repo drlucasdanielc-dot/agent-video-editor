@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["mediapipe", "opencv-python", "numpy"]
+# dependencies = ["mediapipe", "opencv-python", "numpy", "onnxruntime"]
 # ///
 """O recorte do ator (do 18: backend/app/recorte_ator.py): a silhueta da pessoa quadro a quadro, para a cabeça e os ombros
 passarem por cima do insert quando o ator fica pequeno no "ator embaixo" (o modo janela, com a cabeça saindo por cima,
@@ -26,6 +26,42 @@ URL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_se
 
 
 VISION = Path(__file__).parent / 'recorte_vision.swift'
+# o Robust Video Matting (github.com/PeterL1n/RobustVideoMatting, release v1.0.0, GPL-3.0): recorte com borda de cabelo
+# e mãos, estável no tempo; com o arquivo em biblioteca/modelos/, é o usado fora do Mac
+RVM = BIBLIOTECA / 'modelos' / 'rvm_mobilenetv3_fp32.onnx'
+
+
+def segmentar_rvm(video: Path, destino: Path) -> bool:
+    """A máscara pelo RVM, quadro a quadro com a memória dele (a rede lembra dos quadros anteriores). False sem o modelo."""
+    if not RVM.exists():
+        return False
+    import json
+    import numpy as np
+    import onnxruntime as ort
+    v = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames',
+                                   '-of', 'json', str(video)], capture_output=True, text=True, check=True).stdout)['streams'][0]
+    w, h, fps = v['width'], v['height'], v['r_frame_rate']
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    ler_ = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(video), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+    sai = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', f'{w}x{h}', '-r', fps, '-i', '-',
+                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '14', '-preset', 'veryfast', str(destino)], stdin=subprocess.PIPE)
+    sessao = ort.InferenceSession(str(RVM), providers=['CPUExecutionProvider'])
+    memoria = [np.zeros((1, 1, 1, 1), np.float32)] * 4
+    razao = np.array([min(512 / max(w, h), 1)], np.float32)  # a escala interna recomendada pelos autores
+    k = 0
+    while len(cru := ler_.stdout.read(w * h * 3)) == w * h * 3:
+        img = np.frombuffer(cru, np.uint8).reshape(h, w, 3).transpose(2, 0, 1)[None].astype(np.float32) / 255
+        saidas = sessao.run(['pha', 'r1o', 'r2o', 'r3o', 'r4o'], {'src': img, 'r1i': memoria[0], 'r2i': memoria[1],
+                                                                 'r3i': memoria[2], 'r4i': memoria[3], 'downsample_ratio': razao})
+        memoria = saidas[1:]
+        sai.stdin.write((np.clip(saidas[0][0, 0], 0, 1) * 255).astype(np.uint8).tobytes())
+        k += 1
+        if k % 240 == 0:
+            print(f'      {k}/{v.get("nb_frames", "?")} quadros', flush=True)
+    sai.stdin.close()
+    if sai.wait() or ler_.wait():
+        raise SystemExit('a máscara pelo RVM falhou')
+    return True
 
 
 def segmentar_vision(video: Path, destino: Path) -> bool:
@@ -106,6 +142,6 @@ if __name__ == '__main__':
     proxy = pasta(slug) / (fonte.get('proxy') or f'midia/proxy/{fonte["id"]}.mp4')
     destino = pasta(slug) / 'midia' / 'recorte' / f'{fonte["id"]}_mascara.mp4'
     print(f'Recorte do ator de {slug}: {proxy.name} → {destino.relative_to(pasta(slug))}', flush=True)
-    if not segmentar_vision(proxy, destino):
+    if not segmentar_vision(proxy, destino) and not segmentar_rvm(proxy, destino):
         segmentar(proxy, destino)
     print('Pronto.')

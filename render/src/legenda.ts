@@ -18,7 +18,7 @@ export type Modo = 'palavra' | 'frase'
 export type Ajuste = { fim?: string; texto?: string; modo?: Modo }
 /** O ajuste como vale no modo de agora: uma presilha de outro modo não vale (é como se não houvesse ajuste). */
 export const ajusteNoModo = (aj: Ajuste | undefined, modo: Modo): Ajuste | undefined => (aj?.modo && aj.modo !== modo ? undefined : aj)
-export type Legenda = { ligada: boolean; modo: Modo; ajustes: Record<string, Ajuste> }
+export type Legenda = { ligada: boolean; modo: Modo; ajustes: Record<string, Ajuste>; y?: number }
 /** Um bloco no tempo da saída: as palavras (ids), o texto, quando aparece e some, o centro do texto (fração da altura)
  *  e se foi mexido à mão (`ajustado`) ou escondido (`oculto`: texto vazio). */
 export type Bloco = { id: string; palavras: string[]; texto: string; ini: number; fim: number; y: number; ajustado: boolean; oculto: boolean }
@@ -217,7 +217,8 @@ export function blocosDaLegenda(saida: PalavraSaida[], planos: ItemRef[], lg: Le
     const zona = zonas.find((z) => z.ini <= fala + 0.001 && fala < z.fim) ?? null
     // o bloco entra antes da fala (`ANTECIPA`): a 1ª palavra de um plano aparece ainda no anterior, e desvia também do
     // card do comentário de lá enquanto ele está na tela
-    let y = alturaDaLegenda(plano?.tipo, zona)
+    // sem insert nem motion na tela, o vídeo pode dizer a altura (`legenda.y`): o rosto muito perto da câmera
+    let y = !zona && lg.y != null ? lg.y : alturaDaLegenda(plano?.tipo, zona)
     for (const z of zonas) if (z !== zona && z.card && z.ini < fim && b.ini < z.fim) y = desviar(y, z.card)
     return { ...b, fim, y }
   })

@@ -1,0 +1,75 @@
+<script type="application/json" id="preset">{"nome": "Zoom no título", "descricao": "Título começa enorme e recua para o tamanho final com impacto — estilo trailer de cinema.", "fundo": "", "duracao": 2.0, "sons": {"impacto": {"rotulo": "Impacto", "som": "ui-pop-02", "intensidade": "alto"}}}</script>
+<script type="application/json" id="campos">{"titulo": {"tipo": "texto", "rotulo": "Título", "padrao": "ISSO MUDA TUDO"}, "subtitulo": {"tipo": "texto", "rotulo": "Subtítulo (opcional)", "padrao": ""}, "cor": {"tipo": "texto", "rotulo": "Cor do texto (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 32px;
+    will-change: transform;
+  }
+  #titulo-txt {
+    font-family: "SF Pro", system-ui, sans-serif;
+    font-size: 120px; font-weight: 900; text-align: center;
+    line-height: 1; letter-spacing: -3px;
+    text-shadow: 0 4px 32px rgba(0,0,0,0.6);
+    padding: 0 60px;
+    will-change: transform, opacity, filter;
+  }
+  #sub-txt {
+    font-family: "SF Pro", system-ui, sans-serif;
+    font-size: 44px; font-weight: 500; text-align: center;
+    color: rgba(255,255,255,0.75); letter-spacing: 4px; text-transform: uppercase;
+    padding: 0 80px;
+    will-change: opacity;
+  }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+</style>
+<div id="cena">
+  <div id="titulo-txt"></div>
+  <div id="sub-txt"></div>
+</div>
+<div id="flash"></div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const titEl = document.getElementById('titulo-txt')
+  const subEl = document.getElementById('sub-txt')
+  const flash = document.getElementById('flash')
+
+  titEl.textContent = c.titulo || 'TÍTULO'
+  titEl.style.color = c.cor || '#ffffff'
+  if (c.subtitulo) subEl.textContent = c.subtitulo; else subEl.remove()
+
+  // ajusta tamanho se muito longo
+  document.fonts.ready.then(() => {
+    let tam = 120
+    while (titEl.scrollHeight > tam * 2.3 && tam > 60) titEl.style.fontSize = `${(tam -= 8)}px`
+    montar()
+  })
+
+  function montar() {
+    const easeOut = motion.curva(0.16, 1, 0.3, 1)
+    const easeIn = 'power3.in'
+    const tl = gsap.timeline({ paused: true })
+
+    // flash de entrada
+    tl.fromTo(flash, { opacity: 0.4 }, { opacity: 0, duration: 0.2 }, 0)
+    motion.som('impacto', 0)
+
+    // título entra enorme e recua
+    tl.fromTo(titEl, { scale: 2.8, opacity: 0, filter: 'blur(20px)' },
+      { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: easeOut }, 0.05)
+
+    // subtítulo sobe
+    if (document.getElementById('sub-txt')) {
+      tl.fromTo(subEl, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: easeOut }, 0.4)
+      tl.to(subEl, { opacity: 0, duration: 0.25, ease: easeIn }, D - 0.35)
+    }
+
+    // título sai com zoom reverso
+    tl.to(titEl, { scale: 0.1, opacity: 0, filter: 'blur(16px)', duration: 0.45, ease: easeIn }, D - 0.48)
+
+    motion.pronto(tl)
+  }
+})()
+</script>

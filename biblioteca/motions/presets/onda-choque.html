@@ -1,0 +1,63 @@
+<script type="application/json" id="preset">{"nome": "Onda de choque", "descricao": "Onda de choque circular irradia do centro da tela com texto de impacto no meio.", "fundo": "", "duracao": 2.5, "sons": {"boom": {"rotulo": "Impacto", "som": "ui-pop-02", "intensidade": "alto"}}}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto central", "padrao": "ATENÇÃO!"}, "cor": {"tipo": "texto", "rotulo": "Cor da onda (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .anel {
+    position: absolute; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.8);
+    will-change: transform, opacity;
+  }
+  #texto-central {
+    position: relative; z-index: 10;
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 110px; color: #fff; letter-spacing: -2px; text-align: center;
+    text-shadow: 0 0 60px rgba(255,255,255,0.5);
+    padding: 0 60px;
+    will-change: transform, opacity;
+  }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+</style>
+<div id="cena">
+  <div id="flash"></div>
+  <div class="anel" id="a1"></div>
+  <div class="anel" id="a2"></div>
+  <div class="anel" id="a3"></div>
+  <div id="texto-central"></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('texto-central').textContent = c.texto || 'BOOM!'
+  const cor = c.cor || '#ffffff'
+  document.querySelectorAll('.anel').forEach(a => a.style.borderColor = cor)
+
+  const flash = document.getElementById('flash')
+  const texto = document.getElementById('texto-central')
+  const aneis = ['a1','a2','a3'].map(id => document.getElementById(id))
+  const easeOut = motion.curva(0.16, 1, 0.3, 1)
+
+  motion.som('boom', 0.05)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // flash
+  tl.fromTo(flash, { opacity: 0.7 }, { opacity: 0, duration: 0.3 }, 0)
+
+  // texto impacta com escala
+  tl.fromTo(texto, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: easeOut }, 0.05)
+  tl.to(texto, { scale: 1.08, duration: 0.08, yoyo: true, repeat: 1 }, 0.5)
+
+  // 3 anéis com delay
+  aneis.forEach((a, i) => {
+    const delay = 0.05 + i * 0.12
+    tl.fromTo(a, { width: 0, height: 0, opacity: 0.9 },
+      { width: 2400, height: 2400, opacity: 0, duration: 1.0, ease: 'power1.out' }, delay)
+  })
+
+  // texto some
+  tl.to(texto, { opacity: 0, scale: 1.2, duration: 0.35, ease: 'power2.in' }, D - 0.4)
+
+  motion.pronto(tl)
+})()
+</script>

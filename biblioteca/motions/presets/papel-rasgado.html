@@ -1,0 +1,96 @@
+<script type="application/json" id="preset">{"nome": "Papel rasgado", "descricao": "Papel rasgado revela o conteúdo por baixo — a tela se rasga horizontalmente de fora para dentro.", "fundo": "", "duracao": 2.5, "sons": {"rasga": {"rotulo": "Rasga o papel", "som": "ui-pop-02", "intensidade": "medio"}}}</script>
+<script type="application/json" id="campos">{"texto": {"tipo": "texto", "rotulo": "Texto revelado", "padrao": "A VERDADE É ESSA"}, "cor_papel": {"tipo": "texto", "rotulo": "Cor do papel (hex)", "padrao": "#f5f0e8"}, "cor_texto": {"tipo": "texto", "rotulo": "Cor do texto (hex)", "padrao": "#ffffff"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; overflow: hidden; }
+  #conteudo {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: transparent;
+  }
+  #texto-revelado {
+    font-family: "SF Pro", system-ui, sans-serif; font-weight: 900;
+    font-size: 100px; letter-spacing: -2px; text-align: center;
+    padding: 0 60px; line-height: 1.1;
+    text-shadow: 0 4px 32px rgba(0,0,0,0.3);
+    will-change: opacity;
+  }
+  #papel-top, #papel-bot {
+    position: absolute; left: 0; right: 0; height: 50%;
+    will-change: transform;
+    overflow: hidden;
+  }
+  #papel-top { top: 0; transform-origin: top center; }
+  #papel-bot { bottom: 0; transform-origin: bottom center; }
+  .papel-fill {
+    position: absolute; inset: 0;
+  }
+  /* borda rasgada SVG */
+  #rasgo-top {
+    position: absolute; bottom: -1px; left: 0; right: 0; height: 60px;
+  }
+  #rasgo-bot {
+    position: absolute; top: -1px; left: 0; right: 0; height: 60px;
+  }
+</style>
+<div id="cena">
+  <div id="conteudo"><div id="texto-revelado"></div></div>
+  <div id="papel-top">
+    <div class="papel-fill" id="fill-top"></div>
+    <svg id="rasgo-top" viewBox="0 0 1080 60" preserveAspectRatio="none">
+      <path d="M0,0 L0,40 Q54,20 108,45 Q162,60 216,30 Q270,5 324,35 Q378,55 432,25 Q486,0 540,38 Q594,58 648,28 Q702,8 756,42 Q810,60 864,22 Q918,2 972,40 Q1026,58 1080,30 L1080,0 Z" fill="#f5f0e8" id="rasgo-top-path"/>
+    </svg>
+  </div>
+  <div id="papel-bot">
+    <div class="papel-fill" id="fill-bot"></div>
+    <svg id="rasgo-bot" viewBox="0 0 1080 60" preserveAspectRatio="none">
+      <path d="M0,60 L0,20 Q54,40 108,15 Q162,0 216,30 Q270,55 324,25 Q378,5 432,35 Q486,55 540,22 Q594,2 648,32 Q702,52 756,18 Q810,0 864,38 Q918,58 972,20 Q1026,2 1080,30 L1080,60 Z" fill="#f5f0e8" id="rasgo-bot-path"/>
+    </svg>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const corPapel = c.cor_papel || '#f5f0e8'
+  const corTexto = c.cor_texto || '#ffffff'
+
+  document.getElementById('texto-revelado').textContent = c.texto || 'REVELADO'
+  document.getElementById('texto-revelado').style.color = corTexto
+  document.getElementById('fill-top').style.background = corPapel
+  document.getElementById('fill-bot').style.background = corPapel
+  document.getElementById('rasgo-top-path').setAttribute('fill', corPapel)
+  document.getElementById('rasgo-bot-path').setAttribute('fill', corPapel)
+
+  const papelTop = document.getElementById('papel-top')
+  const papelBot = document.getElementById('papel-bot')
+  const texto = document.getElementById('texto-revelado')
+  const easeRasga = motion.curva(0.16, 1, 0.3, 1)
+
+  motion.som('rasga', 0.1)
+
+  const tl = gsap.timeline({ paused: true })
+
+  // papel cobre tudo no início
+  gsap.set(papelTop, { y: 0 })
+  gsap.set(papelBot, { y: 0 })
+  gsap.set(texto, { opacity: 0 })
+
+  // rasga: top sobe, bot desce
+  tl.to(papelTop, { y: '-110%', duration: 0.65, ease: easeRasga }, 0.1)
+  tl.to(papelBot, { y: '110%', duration: 0.65, ease: easeRasga }, 0.12)
+
+  // texto aparece
+  tl.to(texto, { opacity: 1, duration: 0.3 }, 0.3)
+
+  // leve vibração
+  tl.to(texto, { x: -6, duration: 0.06, repeat: 3, yoyo: true, ease: 'none' }, 0.65)
+
+  // papel volta e cobre de novo
+  tl.to(papelTop, { y: 0, duration: 0.5, ease: 'power2.in' }, D - 0.55)
+  tl.to(papelBot, { y: 0, duration: 0.5, ease: 'power2.in' }, D - 0.52)
+  tl.to(texto, { opacity: 0, duration: 0.2 }, D - 0.4)
+
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

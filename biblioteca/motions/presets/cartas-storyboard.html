@@ -1,0 +1,102 @@
+<script type="application/json" id="preset">{"nome": "Cartas de storyboard", "descricao": "Cards de storyboard voam para a tela um a um, como cenas de um filme sendo planejado.", "fundo": "gradiente", "duracao": 4.0, "sons": {"carta": {"rotulo": "Cada carta", "som": "click-small-03", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"cena1": {"tipo": "texto", "rotulo": "Cena 1", "padrao": "Abertura"}, "cena2": {"tipo": "texto", "rotulo": "Cena 2", "padrao": "Problema"}, "cena3": {"tipo": "texto", "rotulo": "Cena 3", "padrao": "Solução"}, "cena4": {"tipo": "texto", "rotulo": "Cena 4 (opcional)", "padrao": "Resultado"}, "titulo": {"tipo": "texto", "rotulo": "Título do projeto", "padrao": "MEU REEL"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; perspective: 1200px; }
+  #titulo-proj {
+    position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 36px; font-weight: 700;
+    color: rgba(255,255,255,0.5); letter-spacing: 6px; text-transform: uppercase;
+    will-change: opacity;
+  }
+  #grade {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px;
+    padding: 160px 60px 80px; width: 100%; box-sizing: border-box;
+  }
+  .carta {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 32px; min-height: 320px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    will-change: transform, opacity;
+    backdrop-filter: blur(10px);
+  }
+  .num-cena {
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 22px; font-weight: 700;
+    color: rgba(255,255,255,0.3); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .sketch {
+    flex: 1; border-radius: 12px; margin: 0 0 16px;
+    background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+  }
+  .nome-cena {
+    font-family: "SF Pro", system-ui, sans-serif; font-size: 32px; font-weight: 700;
+    color: #fff; text-align: center;
+  }
+  .linha-baixo { height: 3px; border-radius: 2px; margin-top: 12px; }
+</style>
+<div id="cena">
+  <div id="titulo-proj"></div>
+  <div id="grade"></div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  document.getElementById('titulo-proj').textContent = c.titulo || 'PROJETO'
+
+  const cenas = [
+    { num: '01', nome: c.cena1 || 'Abertura', emoji: '🎬', cor: '#ff6b6b' },
+    { num: '02', nome: c.cena2 || 'Problema', emoji: '⚡', cor: '#ffd93d' },
+    { num: '03', nome: c.cena3 || 'Solução', emoji: '💡', cor: '#6bcb77' },
+    { num: '04', nome: c.cena4 || 'Resultado', emoji: '🏆', cor: '#4d96ff' },
+  ]
+
+  const grade = document.getElementById('grade')
+  const cards = []
+  cenas.forEach((cen, i) => {
+    const div = document.createElement('div')
+    div.className = 'carta'
+    div.innerHTML = `
+      <div class="num-cena">CENA ${cen.num}</div>
+      <div class="sketch">${cen.emoji}</div>
+      <div class="nome-cena">${cen.nome}</div>
+      <div class="linha-baixo" style="background:${cen.cor}"></div>
+    `
+    grade.appendChild(div)
+    cards.push(div)
+  })
+
+  const easeIn = motion.curva(0.34, 1.56, 0.64, 1)
+  const tituloEl = document.getElementById('titulo-proj')
+
+  const tl = gsap.timeline({ paused: true })
+  tl.fromTo(tituloEl, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0)
+
+  cards.forEach((card, i) => {
+    const delay = 0.3 + i * 0.18
+    const fromX = i % 2 === 0 ? -600 : 600
+    tl.fromTo(card,
+      { x: fromX, rotation: i % 2 === 0 ? -15 : 15, opacity: 0, scale: 0.8 },
+      { x: 0, rotation: 0, opacity: 1, scale: 1, duration: 0.5, ease: easeIn }, delay)
+    motion.som('carta', delay)
+  })
+
+  // leve flutuação
+  cards.forEach((card, i) => {
+    vai(card, { y: i % 2 === 0 ? -10 : 10, duration: 1.0 + i * 0.1, yoyo: true, ease: 'sine.inOut' }, 1.2)
+  })
+
+  tl.to([...cards, tituloEl], { opacity: 0, y: -30, duration: 0.4, stagger: 0.05, ease: 'power2.in' }, D - 0.5)
+
+  // repetições finitas, só até o fim do plano: com `repeat: -1` o runtime esticava a linha do tempo e nada aparecia
+  function vai(alvo, props, ini) {
+    const dur = Math.max(0.05, Math.min(props.duration, D - ini))
+    tl.to(alvo, { ...props, duration: dur, repeat: Math.max(0, Math.floor((D - ini) / dur + 1e-6) - 1) }, ini)
+  }
+  tl.to({}, { duration: D }, 0)
+
+  motion.pronto(tl)
+})()
+</script>

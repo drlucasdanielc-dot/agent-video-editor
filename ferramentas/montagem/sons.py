@@ -26,6 +26,13 @@ def arquivo(sid: str) -> Path:
     return p
 
 
+def ataque(sid: str) -> float:
+    """O instante do golpe de um som (s desde o começo), do catálogo."""
+    import json
+    cat = json.loads((RAIZ / 'catalogo.json').read_text(encoding='utf-8'))
+    return next((float(s.get('ataque') or 0) for s in cat if s['id'] == sid), 0.0)
+
+
 def midia(caminho: str) -> Path:
     """O áudio de uma mídia que toca no vídeo (um insert com som, uma fala gravada à parte): só da biblioteca ou de um projeto."""
     p = Path(caminho).resolve()
