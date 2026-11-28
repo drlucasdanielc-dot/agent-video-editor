@@ -7,42 +7,95 @@ estilo frame.io; e carrosséis 4:5 (cru ou derivado de um vídeo), com o preset 
 
 Responda em PT-BR, direto. Separe o que existe do que é plano.
 
+## Setup do ambiente
+
+Antes de qualquer coisa, rode o setup se ainda não rodou:
+```bash
+bash .codex/setup.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Dependências necessárias (instaladas pelo setup.sh):
+- **ffmpeg** — processamento de vídeo
+- **uv** — gerenciador de pacotes Python (PEP 723; cada script declara suas próprias dependências)
+- **Node.js 20+** — para compilar o render (`render/src/`)
+- **Playwright + Chromium** — renderiza os frames HTML dos motions e inserts
+
 ## Estrutura
 
 - `.claude/skills/editor/`: `SKILL.md` (o passo a passo, curto), `guias/padrao.md` (o guia de estilo: o gosto do
   criador, o único lugar dele; reescrito ao fim de cada vídeo), `etapas/` (o como de cada ferramenta, lido na hora),
   `edicao.md` (o contrato do `edicao.json`).
 - `ferramentas/`: um script por etapa, `uv run ferramentas/<script>.py` (dependências no próprio arquivo, PEP 723).
-  `base.py` (os caminhos) e `servidor.py` são o comum; `gravar.py` grava páginas e apps para os inserts (quadro a quadro
-  ou ao vivo). `ferramentas/inicial/`: o que uma biblioteca nova recebe.
-- `render/`: a página que desenha a camada dos inserts e motions para o render (fonte em `render/src/`), e o que ela
-  usa (`motion/`: runtime, GSAP e fontes; `fundos/`; `avatares/`); `claude-desktop.html`: o Claude desktop desenhado no
-  tempo, para gravar uma conversa real.
+  `base.py` (os caminhos) e `servidor.py` são o comum.
+- `render/`: a página que desenha a camada dos inserts e motions para o render.
 - `app/`: o app de revisão. `uv run ferramentas/servidor.py` → http://localhost:8719/app/
-- `biblioteca/` (fora do git; copia-se entre máquinas, por cima): `exemplos/` (criador.md e, por categoria de vídeo, os
-  favoritos e os roteiros dirigidos, gerados pela Calibragem, para consulta), (os aprendizados antigos e as regras por categoria viraram o guia de
-  estilo e o gosto da etapa 15 em 2026-11-23 e estão na Lixeira), presets, transições, sons, trilhas, LUTs, motions, banco de inserts, referências, códigos (os CTAs são projetos da categoria CTA) e
-  `lixeira/` (o que se apaga no app: `base.para_lixeira`; restaurar ou apagar de vez pela página Lixeira).
+- `biblioteca/motions/presets/`: os presets de motion (HTML + GSAP, 1080×1920). Cada arquivo tem metadados JSON,
+  campos configuráveis e a animação. Ver exemplos em `biblioteca/motions/presets/lettering.html`.
+- `biblioteca/` (fora do git; copiar manualmente): sons, trilhas, LUTs, banco de inserts, referências.
+  - **Áudios**: solicitar o link do Drive ao criador para baixar os sons e trilhas.
 - `projetos/<slug>/` (fora do git): um vídeo por pasta.
-- `animacoes/<slug>/animacao.json` (fora do git): uma animação por pasta, as cenas na ordem (presets de
-  `biblioteca/motions/presets/`, tocados pelas prévias gravadas); no app, Animações (`app/animacoes.js`).
-- `carrosseis/<slug>/` (fora do git): um carrossel por pasta (4:5; o gosto e o como em `etapas/15-carrossel.md`; `ferramentas/carrossel.py`, os slides em
-  `render/carrossel.html` e os 4 presets, com 5 destaques cada, em `render/carrossel.css`).
 
-Referência: `../18-harness-video-editor` (o app web anterior). Só leitura: copie ideias e código, nunca mexa lá.
+## Comandos principais
+
+```bash
+# Preparar vídeo novo (transcrição, proxy, rosto, voz limpa)
+uv run ferramentas/preparar.py <caminho-do-video> [--nome "Nome do projeto"]
+
+# Iniciar app de revisão
+uv run ferramentas/servidor.py
+# → abre em http://localhost:8719/app/
+
+# Renderizar versão de revisão (proxy 720p)
+uv run ferramentas/render.py <slug>
+
+# Renderizar versão final (4K)
+uv run ferramentas/render.py <slug> --final
+
+# Gerar previews de todos os presets de motion
+uv run ferramentas/render.py previas-motions
+```
+
+## Presets de motion disponíveis
+
+Cada preset em `biblioteca/motions/presets/` é um efeito visual animado (HTML + GSAP, canvas 1080×1920 transparente).
+Campos configuráveis declarados no JSON `id="campos"` de cada arquivo.
+
+Presets atuais (25):
+- **chamada-recebida** — card de chamada iPhone entrando pela base
+- **comentario-tela** — card de comentário YouTube/Instagram
+- **teclado-celular** — teclado celular digita texto
+- **capa-jornal** — página de jornal caindo na tela
+- **cinema-mudo** — cartela de filme mudo com grain e flicker
+- **cursor-do-claude** — cursor move, clica e mostra tooltip
+- **zoom-titulo** — título com zoom de impacto
+- **orbita** — palavra central com anéis de emoji em órbita
+- **desintegracao** — texto se desintegra em partículas
+- **onda-choque** — flash branco + anéis expandindo
+- **mural-posts** — grade de posts de redes sociais
+- **pagina-roteiro** — página de roteiro cinematográfico
+- **soltar-arquivo** — arquivo cai com bounce e notificação
+- **papel-rasgado** — papel rasga revelando texto
+- **cartas-storyboard** — cards de storyboard voando
+- **retrato-codigo** — terminal macOS digitando código
+- **rack-focus** — desfoque de borda simulando foco de câmera
+- **dolly-zoom** — efeito Vertigo com grade se expandindo
+- **video-camadas** — janelas empilhadas em perspectiva 3D
+- **video-fundo** — fundo animado (aurora/ondas/partículas)
+- **texto-atras** — ilusão de texto passando por trás de objeto
+- **lettering** — texto com animação de lettering
+- **site** — mockup de site
+- **passo** — numeração de passo
+- **sessoes-cirurgia** — sessões de cirurgia (odontologia)
 
 ## Regras de trabalho
 
-- **Enxuto.** O `SKILL.md` fica curto; os .md das etapas crescem conforme a skill aprende. Nada de configuração, flag ou
-  abstração antes de um caso real. Arquivo novo fora deste mapa: pergunte antes.
-- **Decisões editoriais são do Claude**, guiadas por `biblioteca/exemplos/`; o código valida e calcula tempos.
+- **Enxuto.** O `SKILL.md` fica curto; os .md das etapas crescem conforme a skill aprende.
+- **Decisões editoriais são do Claude**, guiadas por `biblioteca/exemplos/`.
 - **Tudo preso às palavras** (IDs da transcrição), nunca a segundos (`edicao.md`).
-- **Correção pontual não é regra geral.** Ao fim de cada vídeo aprovado, o guia e a skill são reescritos com o que ele
-  ensinou (`etapas/14-concluir.md`): generalizar, corrigir e tirar, nunca empilhar casos; grave só o que o criador aprovar.
-- **Não declare aprovado** o que o criador não aprovou.
+- **Correção pontual não é regra geral.**
 - Os originais em `projetos/*/midia/` nunca são alterados.
 - Chaves (OpenRouter, ElevenLabs) só no `.env` da raiz. Nunca mostre, registre ou faça commit delas.
-- Caminhos com espaços: use aspas. Docs de bibliotecas: Context7.
 
 ## Git
 
