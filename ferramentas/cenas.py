@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["numpy", "pillow", "opencv-python"]
+# dependencies = ["numpy", "pillow", "opencv-python", "onnxruntime-directml; sys_platform == 'win32'", "onnxruntime; sys_platform != 'win32'"]
 # ///
 """As cenas compostas com o ator (guias/odonto.md): cada uma vira um vídeo 9:16 do banco, ligado a um plano de Insert
 tela cheia. A legenda e os títulos continuam por cima, no render.
@@ -8,6 +8,12 @@ tela cheia. A legenda e os títulos continuam por cima, no render.
     uv run ferramentas/cenas.py <slug> <plano> recorte --fundo <vídeo>      o ator recortado, com contorno branco, sobre o fundo
                                                        [--desde <s>]        a partir de que instante do fundo
     uv run ferramentas/cenas.py <slug> <plano> numero --texto 14            o número despenca, bate e a tela treme
+                                                       [--bate <s>]         quando bate, contado do começo do plano
+                                                       [--y 0.36]           a altura em que para (fração da tela)
+      (uma palavra também serve: --texto CIÊNCIA; a fonte encolhe para caber na largura)
+    uv run ferramentas/cenas.py <slug> <plano> atras --texto CIÊNCIA         a palavra grande passa por trás dele
+                                                       [--bate <s>]         quando ela entra, contado do começo do plano
+                                                       [--y 0.17]           a altura do centro dela (fração da tela)
     … --saida <arquivo.mp4>                                                 só gera o vídeo, sem mexer no projeto
 
 Antes: o projeto renderizado uma vez (os tempos do plano vêm do `planos.json` da última versão) e, no recorte,
@@ -91,14 +97,17 @@ def recortado(ator: np.ndarray, mascara: np.ndarray, fundo: np.ndarray):
         yield tela
 
 
-def numero(ator: np.ndarray, texto: str):
+def numero(ator: np.ndarray, texto: str, bate: float | None = None, y: float = 0.36):
     """O destaque de número: o fundo escurece em volta de uma moldura verde, o número despenca, bate (achata, clarão) e
     a tela treme, morrendo; um segundo tremor no meio do que sobra."""
-    fonte = ImageFont.truetype(FONTE, 620)
+    tam = 620
+    while tam > 120 and ImageFont.truetype(FONTE, tam).getlength(texto) + 28 > W * .86:
+        tam -= 10
+    fonte = ImageFont.truetype(FONTE, tam)
     letras = Image.new('RGBA', (W, 900), (0, 0, 0, 0))
     ImageDraw.Draw(letras).text((W // 2, 450), texto, font=fonte, fill=(255, 255, 255), anchor='mm', stroke_width=14, stroke_fill=VERDE)
     dur = len(ator) / FPS
-    bate = min(0.6, dur * 0.4)
+    bate = min(0.6, dur * 0.4) if bate is None else max(bate, 0.38)
     segundo = bate + (dur - bate) * 0.5
     sorte = np.random.default_rng(14)
     for i, cru in enumerate(ator):
@@ -115,17 +124,64 @@ def numero(ator: np.ndarray, texto: str):
             amassa = np.exp(-d * 9) * np.cos(d * 38) if t >= bate else 0
             k = 1.55 - .55 * queda if t < bate else 1 + .04 * d
             n = letras.resize((int(W * k * (1 + .16 * amassa)), int(900 * k * (1 - .2 * amassa))), Image.LANCZOS)
-            f.paste(n, ((W - n.width) // 2, int(-375 + (H * .36 + 375) * queda ** 3 - n.height / 2)), n)
+            f.paste(n, ((W - n.width) // 2, int(-375 + (H * y + 375) * queda ** 3 - n.height / 2)), n)
         forca = sum(a * np.exp(-(t - m) * r) for m, a, r in ((bate, 57, 3.0), (segundo, 36, 4.0)) if t >= m)
         if forca > .8:
             z = 1 + forca / 57 * .1
             dx, dy = sorte.uniform(-1, 1, 2) * forca
             g = f.resize((int(W * z), int(H * z)), Image.BILINEAR)
             ex, ey = (g.width - W) // 2, (g.height - H) // 2
-            x, y = int(ex + np.clip(dx, -ex, ex)), int(ey + np.clip(dy, -ey, ey))
-            f = g.crop((x, y, x + W, y + H))
+            cx, cy = int(ex + np.clip(dx, -ex, ex)), int(ey + np.clip(dy, -ey, ey))
+            f = g.crop((cx, cy, cx + W, cy + H))
         clarao = .55 * np.exp(-(t - bate) * 16) if t >= bate else 0
         yield Image.blend(f, Image.new('RGB', (W, H), (255, 255, 255)), float(clarao)) if clarao > .02 else f
+
+
+def atras(ator: np.ndarray, texto: str, entra: float | None = None, y: float = 0.17):
+    """A palavra grande passando por trás dele: o cenário escurece um pouco, a palavra (verde da marca, com sombra)
+    entra rápido pela direita, atravessa devagar atrás da cabeça e sai rápido pela esquerda no fim do plano. Ele fica
+    na frente (o recorte do RVM, o mesmo do tratar.py)."""
+    from tratar import Recorte
+    tam = 620
+    while tam > 120 and ImageFont.truetype(FONTE, tam).getlength(texto) > W * .96:
+        tam -= 10
+    fonte = ImageFont.truetype(FONTE, tam)
+    larg = int(fonte.getlength(texto)) + 80
+    alt = int(tam * 1.5)
+    letras = Image.new('RGBA', (larg, alt), (0, 0, 0, 0))
+    ImageDraw.Draw(letras).text((larg // 2, alt // 2), texto, font=fonte, fill=VERDE + (255,), anchor='mm')
+    sombra = Image.new('RGBA', letras.size, (0, 0, 0, 0))
+    sombra.putalpha(letras.getchannel('A').point(lambda v: int(v * .55)).filter(ImageFilter.GaussianBlur(18)))
+    dur = len(ator) / FPS
+    entra = min(max(entra if entra is not None else 0.25, 0.0), max(dur - 0.8, 0.0))
+    sai = dur - 0.32
+    recorte = Recorte()
+    primeiro = ator[0].astype(np.float32) / 255
+    for _ in range(4):  # a memória do recorte se acerta antes do 1º quadro
+        recorte(primeiro)
+    for i, cru in enumerate(ator):
+        t = i / FPS
+        x = cru.astype(np.float32) / 255
+        alfa = recorte(x)[..., None]
+        escuro = min(t / 0.2, 1, max((dur - t) / 0.25, 0)) * .32
+        fundo = Image.fromarray((x * (1 - escuro) * 255).astype(np.uint8))
+        # o caminho: entra rápido (0,35 s), atravessa devagar, sai rápido (0,32 s)
+        if t < entra:
+            cx = None
+        elif t < entra + .35:
+            k = 1 - (1 - (t - entra) / .35) ** 3
+            cx = W * 1.6 - (W * 1.6 - W * .56) * k
+        elif t < sai:
+            cx = W * .56 - W * .12 * (t - entra - .35) / max(sai - entra - .35, .01)
+        else:
+            k = ((t - sai) / .32) ** 2
+            cx = W * .44 - (W * .44 + W * .6) * min(k, 1)
+        if cx is not None:
+            pos = (int(cx - larg / 2), int(H * y - alt / 2))
+            fundo.paste(sombra, (pos[0] + 8, pos[1] + 14), sombra)
+            fundo.paste(letras, pos, letras)
+        f = np.asarray(fundo).astype(np.float32) / 255
+        yield Image.fromarray((np.clip(x * alfa + f * (1 - alfa), 0, 1) * 255).astype(np.uint8))
 
 
 def gravar(destino: Path, telas) -> None:
@@ -160,10 +216,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('slug')
     ap.add_argument('plano')
-    ap.add_argument('cena', choices=['recorte', 'numero'])
+    ap.add_argument('cena', choices=['recorte', 'numero', 'atras'])
     ap.add_argument('--fundo', type=Path)
     ap.add_argument('--desde', type=float, default=0.0)
     ap.add_argument('--texto')
+    ap.add_argument('--bate', type=float)
+    ap.add_argument('--y', type=float)
     ap.add_argument('--saida', type=Path)
     a = ap.parse_args()
     p = pasta(a.slug)
@@ -179,10 +237,14 @@ def main() -> None:
         if not mascara.exists():
             raise SystemExit(f'Falta o recorte: uv run ferramentas/recorte.py {a.slug}')
         telas = recortado(ator, juntar(mascara, trechos, cinza=True), quadros(a.fundo, a.desde, len(ator)))
+    elif a.cena == 'atras':
+        if not a.texto:
+            raise SystemExit('Diga a palavra: --texto CIÊNCIA.')
+        telas = atras(ator, a.texto, a.bate, a.y if a.y is not None else 0.17)
     else:
         if not a.texto:
             raise SystemExit('Diga o número: --texto 14.')
-        telas = numero(ator, a.texto)
+        telas = numero(ator, a.texto, a.bate, a.y if a.y is not None else 0.36)
     destino = a.saida or p / '.cache' / 'cenas' / f'{a.plano}-{a.cena}.mp4'
     destino.parent.mkdir(parents=True, exist_ok=True)
     gravar(destino, telas)

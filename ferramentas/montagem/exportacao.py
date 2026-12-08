@@ -238,8 +238,12 @@ def _ator_na_geometria(partes: list[str], divisoes: list[tuple[float, float, dic
             r = max(1, round((g.get('raio') or 0) * cw))
             topo.append(f'[aq{i}]trim=start={a:.4f}:end={b:.4f},setpts=PTS-STARTPTS,scale={sw}:{sh},crop={cw}:{ch}:{min(cx, sw - cw)}:{min(cy, sh - ch)},format=rgba[q{i}]')
             topo.append(_cantos(cw, ch, r, fps, b - a, f'qc{i}'))
-            topo.append(f'[q{i}][qc{i}]alphamerge,{_desde(a, fps)}[qr{i}]')
-            topo.append(f"[{atual}][qr{i}]overlay=x={round(c['x'] * w)}:y={round(c['y'] * h)}:eof_action=pass:enable='{quando(a, b)}'[tq{i}]")
+            # a caixa entra subindo e aparecendo, e sai sumindo: a tela se divide sem pulo (serie-evidencia v2)
+            entra, sai = min(0.4, (b - a) / 3), min(0.3, (b - a) / 4)
+            fades = f'fade=t=in:st={a:.4f}:d={entra:.3f}:alpha=1,fade=t=out:st={b - sai:.4f}:d={sai:.3f}:alpha=1'
+            topo.append(f'[q{i}][qc{i}]alphamerge,{_desde(a, fps)},{fades}[qr{i}]')
+            sobe = f"{round(c['y'] * h)}+{round(0.07 * h)}*pow(max(0,1-(t-{a:.4f})/{entra:.3f}),3)"
+            topo.append(f"[{atual}][qr{i}]overlay=x={round(c['x'] * w)}:y='{sobe}':eval=frame:eof_action=pass:enable='{quando(a, b)}'[tq{i}]")
             atual = f'tq{i}'
             continue
         corte = _par((g.get('topo') or 0) * sh) if g['modo'] == 'janela' else 0

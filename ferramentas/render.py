@@ -70,6 +70,10 @@ FINAL = (2160, 3840, 'hevc')
 # o quadro deitado (16:9, `edicao.saida` mais larga que alta: as VSLs horizontais)
 PROXY_DEITADO = (1280, 720, 'h264')
 FINAL_DEITADO = (3840, 2160, 'hevc')
+# o final em 1080 (`edicao.final: "1080"`): para quem grava em 1080p e posta no Instagram/TikTok/Shorts, que mostram em
+# 1080; o 4K só ampliaria o bruto e leva 4–5× mais (serie-evidencia: ~45 min o 4K de 1:30)
+FINAL_1080 = (1080, 1920, 'h264')
+FINAL_1080_DEITADO = (1920, 1080, 'h264')
 VELOCIDADE = (1.0, 1.5)
 # o código que desenha a camada: se muda, as fotos guardadas não valem mais
 CODIGO_CAMADA = [RAIZ / 'render' / x for x in ('index.html', 'pagina.js', 'motion.html')] + [RAIZ / 'render' / 'motion' / 'runtime.js']
@@ -83,10 +87,11 @@ def deitado(edicao: dict) -> bool:
 
 
 def tamanho(edicao: dict, final: bool) -> tuple[int, int, str]:
-    """(largura, altura, codec) do render: o proxy ou o final, em pé ou deitado."""
+    """(largura, altura, codec) do render: o proxy ou o final (4K, ou 1080 com `edicao.final: "1080"`), em pé ou deitado."""
+    hd = str(edicao.get('final') or '') == '1080'
     if deitado(edicao):
-        return FINAL_DEITADO if final else PROXY_DEITADO
-    return FINAL if final else PROXY
+        return (FINAL_1080_DEITADO if hd else FINAL_DEITADO) if final else PROXY_DEITADO
+    return (FINAL_1080 if hd else FINAL) if final else PROXY
 
 
 def recorta_9x16(edicao: dict, fonte: dict) -> bool:
@@ -306,6 +311,11 @@ def camada(url: str, trechos: list[dict], w: int, h: int, cache: Path, tmp: Path
     print(f'      {len(itens) - len(faltam)} trechos do cache, {len(fotografados)} para fotografar, {len(desenhados)} para desenhar no ffmpeg', flush=True)
     for k, clipe in zip(fotografados, fotografar(url, list(fotografados.values()), w, h, tmp, exportacao.NAVEGADORES)):
         clipe.replace(cache / f'{k}.mov')
+    for k, t in fotografados.items():
+        if json.loads(t.get('assinatura') or '{}').get('motions') and camada_vazia(cache / f'{k}.mov'):
+            (cache / f'{k}.mov').unlink(missing_ok=True)
+            raise RuntimeError(f'A camada do trecho em {t["ini"]:.1f} s saiu toda transparente: o motion não carregou a tempo '
+                               '(a máquina sobrecarregada). Feche o que estiver pesado e renderize de novo.')
     if desenhados:
         desenhar(url, desenhados, w, h, cache, tmp)
     camadas = []
@@ -316,6 +326,16 @@ def camada(url: str, trechos: list[dict], w: int, h: int, cache: Path, tmp: Path
             ffmpeg('-i', str(curto), '-map', '0:v', '-c', 'copy', '-frames:v', str(len(qs)), str(clipe))
         camadas.append((clipe, qs.start / FPS))
     return camadas, chaves if com_cache else None
+
+
+def camada_vazia(clipe: Path) -> bool:
+    """O clipe da camada é todo transparente (um quadro a cada 12)? Sob carga, o motion às vezes não carrega a tempo e a
+    página fotografa só o vazio, sem erro (serie-evidencia, 4K: os 3 motions saíram vazios, guardados no cache, e o export
+    saiu sem eles). Um trecho com motion nunca é todo transparente."""
+    res = subprocess.run(['ffmpeg', '-v', 'info', '-i', str(clipe), '-vf', r"select='not(mod(n\,12))',format=rgba,alphaextract,signalstats,"
+                          'metadata=print:key=lavfi.signalstats.YMAX', '-f', 'null', '-'], capture_output=True, text=True)
+    maximos = [float(x) for x in re.findall(r'YMAX=([\d.]+)', res.stderr)]
+    return bool(maximos) and max(maximos) == 0
 
 
 def limpar_camadas(cache: Path, chaves: list[str], extensao: str = '.mov', guarda: int = GUARDA) -> None:
@@ -834,7 +854,8 @@ def receita_do_audio(p: Path, edicao: dict, fonte: dict, clipes: list[dict], tra
     eventos += sons_das_midias(edicao, r.get('planos') or [])
     # os cartões do estilo `destaque`: um whoosh na caixa de título e um pop em cada tópico, no instante em que surgem
     for b in (r.get('legenda') or {}).get('blocos') or []:
-        sid, ataque, intensidade = {'Titulo': ('whoosh-suave', 0.26, 'medio'), 'Topico': ('ui-pop-02', 0.014, 'medio')}.get(b.get('estilo'), (None, 0, ''))
+        # (sons reais do pacote do Drive: o whoosh e o pop sintetizados de antes soavam artificiais)
+        sid, ataque, intensidade = {'Titulo': ('swoosh-06', 0.094, 'baixo'), 'Topico': ('es-bubble-sound', 0.038, 'medio')}.get(b.get('estilo'), (None, 0, ''))
         if b.get('som'):  # o texto herói e os clarões dizem o som deles
             sid, intensidade, ataque = b['som'], 'medio', sons.ataque(b['som'])
         if sid:

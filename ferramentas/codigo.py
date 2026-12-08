@@ -14,18 +14,25 @@ muda nem é reaproveitado (o item apagado ou recusado leva o dele). `atribuir()`
 quem lista (o servidor, este script) chama, sob uma trava de arquivo (sem corrida entre o servidor e o script).
 Os planos (p7) e as versões (v3) não entram no registro: são os ids da direção da referência ou do projeto.
 """
-try:
-    import fcntl as _fcntl
-    def _flock(fd, exclusive=True): _fcntl.flock(fd, _fcntl.LOCK_EX if exclusive else _fcntl.LOCK_SH)
-    def _funlock(fd): _fcntl.flock(fd, _fcntl.LOCK_UN)
-except ModuleNotFoundError:
-    import msvcrt as _msvcrt
-    def _flock(fd, exclusive=True): pass  # no-op; Windows usa trava por thread via GIL
-    def _funlock(fd): pass
 import json
 import os
 import re
 import sys
+import threading
+
+try:
+    import fcntl as _fcntl
+    def _flock(fd, exclusive=True): _fcntl.flock(fd, _fcntl.LOCK_EX if exclusive else _fcntl.LOCK_SH)
+    def _funlock(fd): _fcntl.flock(fd, _fcntl.LOCK_UN)
+    def _abrir_trava(pasta): return os.open(pasta, os.O_RDONLY)
+    def _fechar_trava(fd): os.close(fd)
+except ModuleNotFoundError:
+    # Windows: uma pasta não abre com os.open (PermissionError); a trava é entre as threads do servidor
+    _TRAVA = threading.Lock()
+    def _flock(fd, exclusive=True): _TRAVA.acquire()
+    def _funlock(fd): _TRAVA.release()
+    def _abrir_trava(pasta): return None
+    def _fechar_trava(fd): pass
 from datetime import datetime
 from pathlib import Path
 
@@ -100,9 +107,9 @@ def existentes() -> dict[str, list[tuple[str, str]]]:
 def atribuir() -> dict:
     """O registro, com os itens novos numerados (o próximo número depois do maior já dado). Sob a trava de
     biblioteca/: o servidor (várias threads) e o script podem chamar ao mesmo tempo."""
-    fd = os.open(BIBLIOTECA, os.O_RDONLY)
+    fd = _abrir_trava(BIBLIOTECA)
+    _flock(fd)
     try:
-        _flock(fd)
         reg = ler_json(REGISTRO, {}) or {}
         reg = {c: v for c, v in reg.items() if CODIGO.match(c)}  # um tipo que deixou de existir (os CTAs, que viraram projetos) sai
         tem = {(v['tipo'], v['id']) for v in reg.values()}
@@ -142,7 +149,7 @@ def atribuir() -> dict:
         return reg
     finally:
         _funlock(fd)
-        os.close(fd)
+        _fechar_trava(fd)
 
 
 def mapa() -> dict[str, dict[str, str]]:

@@ -47,8 +47,9 @@ def _retangulo(x0: float, y0: float, x1: float, y1: float) -> str:
 
 
 def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[dict]:
-    """`heroi`: `[{ini, fim, sobra?, escurece?, linhas: [{texto, em, y, tam, fonte?, cor?, caixa?, som?}]}]` (ids de
-    palavras; `y` e `tam` em frações da altura; `escurece`: `[y0, y1]`, uma sombra atrás do texto). `flashes`:
+    """`heroi`: `[{ini, fim, sobra?, escurece?, linhas: [{texto, em, y, tam, fonte?, cor?, caixa?, som?, impacto?}]}]`
+    (ids de palavras; `y` e `tam` em frações da altura; `escurece`: `[y0, y1]`, uma sombra atrás do texto; `impacto`: a
+    palavra de peso entra enorme e bate, para ir junto de um clarão em `flashes` e de um som de impacto). `flashes`:
     `[{em, depois?, som?}]`, um clarão branco curto no começo da palavra (`depois`: s a mais ou a menos); com `so_som`,
     só o som (`ganho`; `dur`: corta o som; `do_comeco`: o som começa ali, em vez de o golpe dele cair ali). Os eventos saem prontos para o `ass` (`livre`)."""
     saida = []
@@ -74,6 +75,11 @@ def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[d
             cor = HEROI_CORES[ln.get('cor', 'branco')]
             base = {'ini': ini, 'fim': b, 'x': ln.get('x', 0.5), 'y': ln['y'], 'tam': ln['tam']}
             entra = r'\fad(110,130)\blur16\t(0,240,\blur0.6)\fscx135\fscy135\t(0,240,0.5,\fscx100\fscy100)'
+            escala_sombra = ''
+            if ln.get('impacto'):  # a palavra de peso: vem enorme, bate, passa um pouco do ponto e assenta
+                escala = r'\fscx250\fscy250\t(0,150,0.6,\fscx90\fscy90)\t(150,290,\fscx100\fscy100)'
+                entra = r'\fad(40,130)\blur6\t(0,150,\blur0.6)' + escala
+                escala_sombra = escala
             comum = rf'\fn{fonte}\i{italico}'
             texto = _texto(ln['texto'])
             if ln.get('caixa'):
@@ -81,7 +87,7 @@ def heroi(blocos_heroi: list[dict], flashes: list[dict], tempos: dict) -> list[d
             else:
                 # a sombra larga e macia segura o texto claro na parede clara
                 saida.append({**base, 'livre': (2, 'Heroi'), 'texto': texto,
-                              'tags': rf'{comum}\1c&H000000&\3c&H000000&\1a&H60&\3a&H80&\bord9\blur14\fad(180,130)'})
+                              'tags': rf'{comum}\1c&H000000&\3c&H000000&\1a&H60&\3a&H80&\bord9\blur14\fad(180,130){escala_sombra}'})
                 saida.append({**base, 'livre': (3, 'Heroi'), 'texto': texto, 'tags': rf'{comum}\1c{cor}\bord0{entra}'})
             if ln.get('som'):
                 saida[-1]['som'] = ln['som']

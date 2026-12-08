@@ -1,0 +1,77 @@
+<script type="application/json" id="preset">{"nome": "Conceito em destaque (tela cheia)", "descricao": "O conceito principal do vídeo em tela cheia, no fundo quadriculado da marca: duas linhas entram nas palavras e a palavra-chave chega enorme, em serifa itálica verde, com um traço sublinhando e um impacto. Para o único momento que precisa ficar acima de todo o resto.", "fundo": "gradiente", "duracao": 3.0, "sons": {"linha": {"rotulo": "Cada linha entra", "som": "es-bubble-sound", "intensidade": "baixo"}, "chave": {"rotulo": "A palavra-chave bate", "som": "es-impact", "intensidade": "medio"}, "traco": {"rotulo": "O traço sublinha", "som": "swoosh-06", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"antes": {"tipo": "texto", "rotulo": "Chamada pequena no alto, logo no começo (opcional)", "padrao": "E isso se chama"}, "linha1": {"tipo": "texto", "rotulo": "1ª linha", "padrao": "Prática"}, "linha2": {"tipo": "texto", "rotulo": "2ª linha", "padrao": "baseada em"}, "chave": {"tipo": "texto", "rotulo": "Palavra-chave", "padrao": "evidências."}, "tempos": {"tipo": "texto", "rotulo": "Quando entram a 1ª linha, a 2ª e a palavra-chave (s, separados por vírgula)", "padrao": "0.3,0.9,1.5"}}</script>
+<style>
+  #cena { position: absolute; inset: 0; overflow: hidden; font-family: Inter, sans-serif;
+    background: radial-gradient(90% 55% at 50% 45%, #173456 0%, #0d1f38 62%, #09162a 100%); }
+  #grade { position: absolute; left: -90px; top: -90px; right: -90px; bottom: -90px;
+    background-image: linear-gradient(rgba(255,255,255,0.075) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.075) 2px, transparent 2px);
+    background-size: 90px 90px; }
+  #brilho { position: absolute; left: 50%; top: 52%; width: 1400px; height: 900px; margin: -450px 0 0 -700px;
+    background: radial-gradient(closest-side, rgba(61,180,137,0.38), rgba(61,180,137,0) 70%); opacity: 0; }
+  #conteudo { position: absolute; left: 60px; right: 60px; top: 0; bottom: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding-bottom: 120px; }
+  #antes { color: rgba(255,255,255,0.62); font-weight: 600; font-size: 44px; letter-spacing: 6px; text-transform: uppercase; margin-bottom: 34px; }
+  #l1 { color: #fff; font-weight: 800; font-size: 128px; letter-spacing: -3px; line-height: 1.05; }
+  #l2 { color: rgba(255,255,255,0.82); font-weight: 600; font-size: 74px; letter-spacing: -1px; margin-top: 10px; }
+  #chave { position: relative; margin-top: 6px; font-family: "Instrument Serif", serif; font-style: italic; color: #3db489;
+    font-size: 220px; line-height: 1.05; white-space: nowrap; text-shadow: 0 18px 60px rgba(0,0,0,0.45); }
+  #traco { position: absolute; left: 2%; width: 96%; bottom: -18px; height: 60px; overflow: visible; }
+  #traco path { fill: none; stroke: #fff; stroke-width: 11; stroke-linecap: round; }
+</style>
+<div id="cena">
+  <div id="grade"></div>
+  <div id="brilho"></div>
+  <div id="conteudo">
+    <div id="antes"></div>
+    <div id="l1"></div>
+    <div id="l2"></div>
+    <div id="chave"><span></span>
+      <svg id="traco" viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M10 38 C 220 18, 520 14, 990 30"/></svg>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const el = (id) => document.getElementById(id)
+  el('antes').textContent = c.antes || ''
+  if (!c.antes) el('antes').style.display = 'none'
+  el('l1').textContent = c.linha1 || ''
+  el('l2').textContent = c.linha2 || ''
+  document.querySelector('#chave span').textContent = c.chave || ''
+  // a palavra-chave nunca passa da largura da tela
+  const chave = el('chave')
+  const larg = chave.querySelector('span').getBoundingClientRect().width
+  if (larg > 980) chave.style.fontSize = Math.floor(220 * 980 / larg) + 'px'
+  const tempos = String(c.tempos || '').split(',').map(parseFloat)
+  const quando = (i, padrao) => Math.min(Number.isFinite(tempos[i]) ? tempos[i] : padrao, Math.max(D - 0.5, 0))
+  const t1 = quando(0, 0.3), t2 = quando(1, 0.9), t3 = quando(2, 1.5)
+  const entrada = motion.curva(0.25, 0.1, 0.1, 1)
+  const salto = motion.curva(0.34, 1.5, 0.64, 1)
+  const tl = gsap.timeline({ paused: true })
+  tl.to({}, { duration: D }, 0)
+  // chega e vai embora num esmaecer curto (sem o pulo do corte seco)
+  tl.fromTo('#cena', { opacity: 0 }, { opacity: 1, duration: Math.min(0.25, D / 4), ease: 'power1.out' }, 0)
+  tl.to('#cena', { opacity: 0, duration: Math.min(0.25, D / 5), ease: 'power1.in' }, D - Math.min(0.25, D / 5))
+  tl.fromTo('#antes', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: entrada }, Math.min(0.15, t1))
+  motion.som('linha', t1)
+  tl.fromTo('#l1', { opacity: 0, y: 50, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: entrada }, t1)
+  motion.som('linha', t2)
+  tl.fromTo('#l2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: entrada }, t2)
+  // a palavra-chave: vem grande, bate, passa um pouco e assenta; o brilho acende atrás e o traço sublinha
+  motion.som('chave', t3)
+  tl.fromTo('#chave', { opacity: 0, scale: 1.9, filter: 'blur(14px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.32, ease: salto }, t3)
+  tl.fromTo('#antes, #l1, #l2', { y: 0 }, { y: -10, duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.out' }, t3 + 0.12)
+  tl.fromTo('#brilho', { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.5, ease: entrada }, t3 + 0.05)
+  const caminho = document.querySelector('#traco path')
+  const comp = caminho.getTotalLength()
+  caminho.style.strokeDasharray = comp
+  motion.som('traco', t3 + 0.3)
+  tl.fromTo(caminho, { strokeDashoffset: comp }, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.inOut' }, t3 + 0.3)
+  // a cena nunca para: a grade anda devagar e o conteúdo se aproxima
+  tl.fromTo('#grade', { x: 0, y: 0 }, { x: 45, y: 60, duration: D, ease: 'none' }, 0)
+  tl.fromTo('#conteudo', { scale: 1 }, { scale: 1.045, duration: D, ease: 'none', transformOrigin: '50% 50%' }, 0)
+  motion.pronto(tl)
+})()
+</script>

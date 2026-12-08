@@ -41,6 +41,9 @@
   const salto = motion.curva(0.34, 1.4, 0.64, 1)
   const tl = gsap.timeline({ paused: true })
   tl.to({}, { duration: D }, 0)
+  // a tela dividida chega e vai embora num esmaecer curto sobre ele (sem o pulo do corte seco)
+  tl.fromTo('#cena', { opacity: 0 }, { opacity: 1, duration: Math.min(0.35, D / 3), ease: 'power1.out' }, 0)
+  tl.to('#cena', { opacity: 0, duration: Math.min(0.3, D / 4), ease: 'power1.in' }, D - Math.min(0.3, D / 4))
   // o cabeçalho já aparece no 1º quadro: nunca o fundo vazio
   tl.fromTo('#cab', { opacity: 0.35, scale: 0.9, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: entrada }, 0)
   tl.fromTo('#titulo', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: entrada }, 0.2)

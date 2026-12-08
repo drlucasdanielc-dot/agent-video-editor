@@ -1,9 +1,9 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["numpy", "opencv-python", "onnxruntime"]
+# dependencies = ["numpy", "opencv-python", "onnxruntime-directml; sys_platform == 'win32'", "onnxruntime; sys_platform != 'win32'"]
 # ///
-"""Tratar a imagem do ator e desfocar o cenário (guias/odonto.md): mais luz no rosto, tom mais quente, pele levemente
-uniforme, nitidez, e o fundo fora de foco e um pouco mais escuro, pelo recorte do RVM.
+"""Tratar a imagem do ator e desfocar o cenário (guias/odonto.md), tudo de leve, para não parecer filtro: um pouco mais
+de luz e calor, a pele quase intocada, nitidez sutil, e o fundo só um pouco fora de foco, pelo recorte do RVM.
 
     uv run ferramentas/tratar.py <slug>             grava midia/bruto_tratado.mp4 e o render passa a usá-lo
     uv run ferramentas/tratar.py <slug> --desfazer  volta ao bruto
@@ -28,24 +28,39 @@ W, H, FPS = 1080, 1920, 30
 AQUECE, SOBRA = 1.0, 0.6  # s antes (a memória do recorte) e depois de cada clipe
 
 
+def _curvas() -> np.ndarray:
+    """A curva de cada canal (clareia de leve os meios-tons, um pouco mais quente, curva em S suave) numa tabela de 256
+    valores: o quadro vem de 8 bits, então a tabela dá o mesmo resultado da conta, muito mais rápido."""
+    v = np.linspace(0, 1, 256, dtype=np.float32)[:, None]
+    y = np.clip(np.power(v, 0.93) * np.array([1.02, 1.0, 0.98], np.float32), 0, 1)
+    return (y + 0.22 * (y * y * (3 - 2 * y) - y)).astype(np.float32)
+
+
+CURVAS = _curvas()
+_CANAIS = np.arange(3)
+
+
+def cor(x: np.ndarray) -> np.ndarray:
+    """Só a cor (as curvas e um toque de saturação), sem pele nem nitidez."""
+    y = CURVAS[np.clip(x * 255 + .5, 0, 255).astype(np.uint8), _CANAIS]
+    cinza = cv2.cvtColor(y, cv2.COLOR_RGB2GRAY)[..., None]
+    return np.clip(cinza + (y - cinza) * 1.02, 0, 1).astype(np.float32)
+
+
 def tratar(x: np.ndarray) -> np.ndarray:
-    y = np.power(np.clip(x, 0, 1), 0.84, dtype=np.float32)  # clareia os meios-tons
-    y = np.clip(y * np.array([1.045, 1.0, 0.955], np.float32), 0, 1)  # mais quente
-    y = y + 0.55 * (y * y * (3 - 2 * y) - y)  # curva em S
-    cinza = (y @ np.array([.299, .587, .114], np.float32))[..., None]
-    y = np.clip(cinza + (y - cinza) * 1.08, 0, 1).astype(np.float32)
+    y = cor(x)
     # a pele: alisamento leve só nos tons de pele (calculado na metade do tamanho)
     meio = cv2.resize(y, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
     ycc = cv2.cvtColor((meio * 255).astype(np.uint8), cv2.COLOR_RGB2YCrCb)
     pele = cv2.inRange(ycc, (50, 136, 80), (255, 176, 130)).astype(np.float32) / 255
-    pele = cv2.GaussianBlur(pele, (0, 0), 3)[..., None] * 0.55
+    pele = cv2.GaussianBlur(pele, (0, 0), 3)[..., None] * 0.22
     liso = (cv2.bilateralFilter(meio, 7, 0.07, 5) - meio) * pele
     y = y + cv2.resize(liso, (W, H), interpolation=cv2.INTER_LINEAR)
-    return np.clip(y + 0.45 * (y - cv2.GaussianBlur(y, (0, 0), 1.6)), 0, 1)
+    return np.clip(y + 0.25 * (y - cv2.GaussianBlur(y, (0, 0), 1.6)), 0, 1)
 
 
 _yy, _xx = np.mgrid[0:H, 0:W].astype(np.float32)
-LUZ = (0.62 + 0.30 * np.exp(-(((_xx - W * .5) / (W * .62)) ** 2 + ((_yy - H * .48) / (H * .42)) ** 2)))[..., None]
+LUZ = (0.86 + 0.14 * np.exp(-(((_xx - W * .5) / (W * .62)) ** 2 + ((_yy - H * .48) / (H * .42)) ** 2)))[..., None]
 
 
 def fundo_desfocado(x: np.ndarray, alfa: np.ndarray) -> np.ndarray:
@@ -54,11 +69,12 @@ def fundo_desfocado(x: np.ndarray, alfa: np.ndarray) -> np.ndarray:
     mx = cv2.resize(x, p, interpolation=cv2.INTER_AREA)
     ma = cv2.dilate(cv2.resize(alfa, p, interpolation=cv2.INTER_AREA), np.ones((5, 5), np.uint8))
     peso = np.clip(1 - ma, 0, 1)[..., None].astype(np.float32)
-    soma = cv2.GaussianBlur(mx * peso, (0, 0), 3.4)
-    n = cv2.GaussianBlur(peso, (0, 0), 3.4).reshape(p[1], p[0], 1)
-    cheio = cv2.GaussianBlur(mx, (0, 0), 7)
+    soma = cv2.GaussianBlur(mx * peso, (0, 0), 1.7)
+    n = cv2.GaussianBlur(peso, (0, 0), 1.7).reshape(p[1], p[0], 1)
+    cheio = cv2.GaussianBlur(mx, (0, 0), 3.5)
     f = np.where(n > .02, soma / np.maximum(n, 1e-4), cheio).astype(np.float32)
-    return tratar(cv2.resize(f, (W, H), interpolation=cv2.INTER_CUBIC)) * LUZ
+    # a cor no tamanho pequeno (o fundo está desfocado: pele e nitidez não mudam nada nele)
+    return cv2.resize(cor(f), (W, H), interpolation=cv2.INTER_CUBIC) * LUZ
 
 
 class Recorte:
@@ -66,7 +82,15 @@ class Recorte:
         import onnxruntime as ort
         if not RVM.exists():
             raise SystemExit(f'Falta o modelo de recorte: {RVM}')
-        self.sessao = ort.InferenceSession(str(RVM), providers=['CPUExecutionProvider'])
+        # na placa de vídeo quando dá (DirectML, no Windows: ~4× mais rápido, a mesma máscara); senão, no processador
+        if 'DmlExecutionProvider' in ort.get_available_providers():
+            opcoes = ort.SessionOptions()
+            opcoes.enable_mem_pattern = False
+            opcoes.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+            self.sessao = ort.InferenceSession(str(RVM), opcoes, providers=['DmlExecutionProvider', 'CPUExecutionProvider'])
+        else:
+            self.sessao = ort.InferenceSession(str(RVM), providers=['CPUExecutionProvider'])
+        print('Recorte na', 'placa de vídeo' if 'DmlExecutionProvider' in self.sessao.get_providers() else 'CPU', flush=True)
         self.razao = np.array([512 / H], np.float32)
         self.zerar()
 
@@ -111,6 +135,11 @@ def main() -> None:
 
     def salvar():
         (p / 'edicao.json').write_text(json.dumps(edicao, ensure_ascii=False, indent=1), encoding='utf-8')
+
+    # os efeitos (efeitos.py) ficam por cima do tratado: sai deles antes, para o tratamento nunca partir deles
+    if a.amostra is None and fonte['arquivo'] == 'midia/bruto_efeitos.mp4':
+        fonte.update(fonte.pop('sem_efeitos'))
+        print('Os efeitos saíram do vídeo: rode efeitos.py de novo depois.')
 
     if a.desfazer:
         if 'sem_tratamento' in fonte:

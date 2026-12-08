@@ -9,14 +9,24 @@ Só entra aqui o que ele pediu ou aprovou; o resto está em "Ainda em aberto".
 - **Abre com o logo** se montando, com a transição transparente para ele; **fecha com a cartela** ("Agende pelo link da
   bio", @ e CRO). Nunca entregue sem abertura, efeitos sonoros e cartela; se faltar algum, avise antes e em destaque.
 - Cores: azul-marinho de fundo (#0d1f38) e verde da marca (#3db489).
-- Mais respiro que um corte seco: a versão com quase toda a fala foi a que ele reconheceu como a dele.
+- Mais respiro que um corte seco: a versão com quase toda a fala foi a que ele reconheceu como a dele. A saudação
+  natural dele ("Opa") fica, só sem a pausa depois: é o jeito dele (`serie-evidencia`: "Põe o Opa").
+- **Tratamento invisível**: pele e fundo desfocado leves. Se dá para perceber que é filtro, está forte demais ("o filtro
+  da minha pele tá muito exagerado", "dá pra ver que é um efeito aplicado").
 
 ## Os estilos
 
-Ele quer **vários**, para o perfil não repetir; escolha pelo assunto e alterne. Aprovados: o **claro** (abaixo) e a
-**Colagem**. Pedidos, ainda por fazer: Elegante ("Make them remember you": ele quase o tempo todo, palavra em caixa,
+Ele quer **vários**, para o perfil não repetir. O que vale para todos o que ele gostou (2026-11-28): **motions com
+muito efeito sonoro**, "que é o que chama a atenção"; todo movimento ou efeito entra com o som dele.
+
+Ele vai usar **dois modelos ao longo dos vídeos**, e **qual deles depende do que ele pedir**, por exemplo no roteiro: a
+**Colagem** e os **Efeitos sobre o ator** (abaixo). Num roteiro, diga para qual modelo ele foi escrito e marque os
+momentos de motion e som; se o pedido não deixar claro, pergunte. Também aprovado: o **claro**. Pedidos, ainda por fazer: Elegante ("Make them remember you": ele quase o tempo todo, palavra em caixa,
 contorno à mão, cartão em fundo claro) e Dramático ("Trust drives action": fundo escurecido, mosaico de fotos, ícones
 ligados por linhas).
+
+**Em avaliação (2026-12-05): Mesa de consulta** (`mesa-de-consulta.md`), editorial e orgânico, pedido por ele para
+fugir do visual de IA e de template. Só aplique num vídeo depois do sim.
 
 ## Colagem (aprovado no `ortognatica`, 2026-11-28: "EXATAMENTE como eu quero meus vídeos")
 
@@ -37,6 +47,21 @@ ligados por linhas).
   em "internet", a linha de escaneamento em "diagnóstico", o suspense escurecendo antes da frase de impacto, o clique
   e o ícone de salvar pulsando no pedido. Base: papel nas fotos, página na troca, impacto leve na palavra principal.
   Em cada vídeo, procure essas palavras e **sugira a lista** (momento, som, o que a imagem faz) antes de aplicar.
+
+## Efeitos sobre o ator (aprovado num teste, 2026-11-28: "a gente pode usar bastante isso")
+
+Um modelo próprio, que não substitui a Colagem (os dois podem se encontrar num vídeo, se o roteiro pedir). Nos trechos
+em que ele aparece, marque as palavras fortes com um efeito e o som dele: palavra gigante atrás da cabeça, lista que vai marcando, fita verde com a frase no peito, a luz
+apagando em volta no fechamento. Sempre no verde da marca, um de cada vez, variando, sem cobrir o rosto nem disputar o
+alto com outro texto (`etapas/17-efeitos.md`). A palavra-chave (CIÊNCIA, EVIDÊNCIA) **passa grande por trás dele**, da
+direita para a esquerda, com um sopro grave; a queda com tremor numa palavra foi "muito exagerada, muito ruim" (fica só
+para números). Modelo aprovado: `serie-evidencia` v9.
+
+**O destaque principal.** Todo vídeo tem um conceito que precisa ficar acima de todo o resto (no `serie-evidencia`:
+"prática baseada em evidências"). Ele vira uma **cartela de tela cheia** (preset `conceito`), o único momento em que ele
+sai de cena: as linhas entrando na fala, a palavra-chave enorme em verde com impacto, brilho e um traço sublinhando, e a
+cartela segurando ~2 s depois dela. Os outros destaques ficam menores: vários do mesmo peso diluem ("o único destaque que
+eu preciso é do prática baseada em evidências"). Na dúvida de qual é o conceito, pergunte.
 
 ## O estilo claro (aprovado no `ortognatica`)
 
@@ -73,8 +98,8 @@ ele diz, na palavra) e a cara do canal, com liberdade para outro material e outr
 - Quando ele aponta ("essa imagem aqui"), o exame surge num **card** onde o dedo indica.
 - O dente ou achado citado **marcado no exame** (setas e círculos verdes), na palavra. Quem diz quais dentes marcar é
   ele; nunca escolha por conta própria.
-- **Destaque de número** (o dado principal): o número gigante despenca e bate, clarão, a tela treme (de novo no meio da
-  palavra), moldura verde; a voz lenta e grave com o impacto. Nenhum estalo solto.
+- **Destaque de número** (o dado principal; só número, nunca palavra): o número gigante despenca e bate, clarão, a tela
+  treme (de novo no meio da palavra), moldura verde; a voz lenta e grave com o impacto. Nenhum estalo solto.
 - **Contagem de etapas** ("duas ou três ou quatro sessões"): cartas numeradas entrando na palavra, as incertas
   tracejadas (preset `sessoes-cirurgia`).
 - **Só ele na tela por muito tempo**: um zoom seco numa frase e um zoom lento no convite final, no rosto.
@@ -90,15 +115,17 @@ ele diz, na palavra) e a cara do canal, com liberdade para outro material e outr
 ## Som
 
 - Cada som preso a algo que acontece na tela, no mesmo instante. Som sem nada mudando incomoda: ele percebe.
-- Whoosh suave na caixa de título e pop em cada tópico (aprovados), sempre abaixo da voz; o render já os põe.
-- A biblioteca tem também os 82 sons que ele ouviu e quis manter, para usar com o tempo (`biblioteca/sons/`, por
-  `familia`): escolha pelo momento, variando. Os marcados `"direitos": "duvidoso"`: avise antes de usar.
+- **Só sons de verdade**, do pacote dele (`biblioteca/sons/`, por `familia`): os sintetizados soam "com cara de IA".
+  O render já põe um swoosh (`swoosh-06`) na caixa de título e uma bolha (`es-bubble-sound`) em cada tópico, abaixo da
+  voz; a palavra de peso leva um impacto (`es-impact`, `es-low-hit`), a palavra passando atrás um sopro grave
+  (`deep-low-swoosh`). Escolha pelo momento, variando. Os marcados `"direitos": "duvidoso"`: avise antes de usar.
 
 ## Material dele
 
 - Motions odontológicos: `biblioteca/motions/modelos-opus/` (siso, ortognática, quadros animados, encerramento). São
   modelos para os próximos; reaproveitar gasta menos.
-- Abertura e cartela: no banco, `3eb0b1e1ff` e `5f7aebb920` (recortadas do publicado; peça os originais).
+- Abertura e cartela: `biblioteca/marca/abertura-sol-nascendo.mp4` e `cartela-assinatura-calma.mp4` (as aprovadas;
+  o `juntar.py` as usa). No banco, `3eb0b1e1ff` e `5f7aebb920` são as antigas, recortadas do publicado.
 - Exames chegam em `projetos/<slug>/apoio/`. Corte data, nome e clínica antes de usar.
 
 ## Antes de entregar (saúde)
@@ -109,7 +136,7 @@ nunca mude a fala.
 
 ## Ainda em aberto
 
-Cor mais quente (a do publicado), trilha, formato final (testado só em 720p).
+Cor mais quente (a do publicado), trilha.
 
 ## Como fazer
 
@@ -124,10 +151,19 @@ Cor mais quente (a do publicado), trilha, formato final (testado só em 720p).
 - Colagem: `etapas/16-colagem.md` (`ferramentas/colagem.py` e o `colagem.json` do vídeo). Sobre o ator, `legenda.heroi`
   em `verde` e `creme`. Sons novos podem vir dele (`biblioteca/sons/`).
 - Voz: `uv run ferramentas/voz_limpa.py <slug>` (a opção que ele escolheu: ainda um pouco de ar, menos médios e agudos).
-- Imagem do ator e fundo desfocado (a opção que ele escolheu): `uv run ferramentas/tratar.py <slug>`.
+- Imagem do ator e fundo desfocado (a opção que ele escolheu): `uv run ferramentas/tratar.py <slug>` (na placa de vídeo,
+  quando há; ele regrava o `edicao.json` no fim: o que for mexido durante ele, refaça depois).
+- Palavra passando atrás: `cenas.py <slug> <plano> atras --texto CIÊNCIA --bate <s>` (o plano como Insert tela cheia;
+  ligue a cena com `inserts.py ligar`). O destaque principal: o plano como Motion tela cheia com o preset `conceito`
+  (`antes`, `linha1`, `linha2`, `chave`, `tempos` das três palavras), e um bloco `heroi` vazio no trecho para a legenda
+  sumir por baixo.
 - Zooms: `inserts.ator_planos[<plano>]` = `zoom_seco` ou `zoom_lento`.
 - Etapas: o plano como Motion tela cheia com o preset `sessoes-cirurgia`; em `tempos`, o instante de cada palavra.
-- Abertura e cartela: o render não as junta; concatene com o ffmpeg depois do render.
+- **O final em 1080**, nunca 4K: o bruto dele é 1080p e o Instagram, o TikTok e o Shorts mostram em 1080; o 4K só
+  amplia e levou ~45 min contra ~3 min (`serie-evidencia`). Ponha `"final": "1080"` no `edicao.json` antes do
+  `render.py --final`. Depois, `uv run ferramentas/conferir.py <slug>` (cada plano contra a versão aprovada; nunca
+  entregue sem ele passar) e `uv run ferramentas/juntar.py <slug>` (abertura + vídeo + cartela em
+  `final/<nome> - completa.mp4`, o arquivo que ele posta). Nada pesado rodando junto com o export.
 - Tópicos apontados: `legenda.titulos` com `x`, `numero` e `sobra` (`etapas/09-legenda.md`). Cortes com
   `pausa_max` ~1,7: a pausa de quem está apontando é parte da cena (o padrão 0,15 a cortaria).
 - Passo a passo: `etapas/06-motions-e-elementos.md`. Gancho: `legenda.titulos`. Comentário: o elemento

@@ -23,7 +23,14 @@ uv run ferramentas/render.py <slug> --final
 
 - Usa o `edicao.json` atual. Se ele mudou depois da vN aprovada (confira com `versoes/vN/edicao.json`), avise e pergunte
   antes: o aprovado é a vN.
-- Sai em `projetos/<slug>/final/<nome>.mp4`: 2160×3840 (4K), HEVC, 24 fps, AAC 320 kbps, −14 LUFS. **Sempre
+- Sai em `projetos/<slug>/final/<nome>.mp4`: 2160×3840 (4K), HEVC, 24 fps, AAC 320 kbps, −14 LUFS; com
+  `"final": "1080"` no `edicao.json`, 1080×1920 H.264 (o guia diz quando: um bruto 1080p para redes que mostram em 1080;
+  ~4–5× mais rápido).
+- **Confira antes de entregar**: `uv run ferramentas/conferir.py <slug> [vN]` compara cada plano do export com a versão
+  aprovada e sai com erro se algum ficou diferente (um insert ou motion que não carregou sai vazio, sem erro do render;
+  o `render.py` já para se um motion sair todo transparente). Nunca entregue um export sem ele passar e sem olhar a
+  folha (`.cache/conferir.png`). Nada pesado rodando junto: sob carga, a página fotografa antes de carregar.
+  _serie-evidencia · 2026-12-07: o 4K saiu duas vezes com planos vazios; o criador achou o buraco_ **Sempre
   junto, na mesma pasta, `<nome>.md`: a transcrição do vídeo** (a fala que ficou no corte, em parágrafos, com
   a grafia corrigida), que o criador usa para a legenda do post e o Obsidian. O render grava os dois; confira que o
   `.md` saiu e entregue os dois caminhos. As saídas com CTA (`encaixar.py`) também saem com o `.md` ao lado.
