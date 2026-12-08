@@ -6,15 +6,18 @@
 
     uv run ferramentas/juntar.py <slug> [vídeo] [--saida <arquivo>]
 
-- `vídeo`: o export do corpo (padrão: `final/<nome>.mp4`, o que o `render.py --final` grava);
+- `vídeo`: o export do corpo (padrão: `final/<nome>.mp4`, o que o `render.py --final` grava; ele sai de `final/` e
+  fica em `.cache/final/<nome> - sem vinhetas.mp4`, para `final/` ter só o que se posta);
 - a abertura e a cartela: as do projeto, se houver (`projetos/<slug>/apoio/abertura.mp4` e `cartela.mp4`), senão as da
   marca (`biblioteca/marca/abertura-sol-nascendo.mp4` e `cartela-assinatura-calma.mp4`);
-- sai em `final/<nome> - completa.mp4` (ou `--saida`), no tamanho e no fps do vídeo, com o áudio em 48 kHz estéreo.
+- sai em `final/<nome>.mp4` (ou `--saida`), no tamanho e no fps do vídeo, com o áudio em 48 kHz estéreo. Rodar de novo
+  sem um export novo usa o corpo guardado (nunca põe as vinhetas duas vezes).
 Nasceu de `projetos/serie-evidencia/juntar.py` (2026-12-07): o criador odonto quer abertura, sons e cartela em todo
 vídeo, e a v5 saiu sem a abertura.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -61,12 +64,22 @@ def main() -> None:
     a = ap.parse_args()
     p = pasta(a.slug)
     nome = json.loads((p / 'edicao.json').read_text(encoding='utf-8')).get('nome') or a.slug
-    corpo = Path(a.video) if a.video else p / 'final' / f'{nome}.mp4'
+    exportado, guardado = p / 'final' / f'{nome}.mp4', p / '.cache' / 'final' / f'{nome} - sem vinhetas.mp4'
+    if a.video:
+        corpo = Path(a.video)
+    else:
+        # um export novo (mais novo que o corpo guardado) sai de final/; senão, o guardado (o de final/ já tem vinhetas)
+        if exportado.is_file() and (not guardado.is_file() or exportado.stat().st_mtime > guardado.stat().st_mtime):
+            guardado.parent.mkdir(parents=True, exist_ok=True)
+            exportado.replace(guardado)
+        corpo = guardado
     if not corpo.is_file():
         sys.exit(f'Não achei o vídeo: {corpo} (exporte antes: uv run ferramentas/render.py {a.slug} --final)')
-    saida = Path(a.saida) if a.saida else p / 'final' / f'{nome} - completa.mp4'
+    saida = Path(a.saida) if a.saida else exportado
     abertura, cartela = vinheta(a.slug, 'abertura'), vinheta(a.slug, 'cartela')
     juntar(corpo, abertura, cartela, saida)
+    if not a.video:
+        os.utime(guardado)  # o guardado fica tão novo quanto o completo: só um export novo o passa de novo
     print(f'{saida}  (abertura: {abertura.name} · cartela: {cartela.name})')
 
 

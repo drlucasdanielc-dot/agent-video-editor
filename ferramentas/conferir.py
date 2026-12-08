@@ -6,7 +6,8 @@
 
     uv run ferramentas/conferir.py <slug> [vN] [--video <arquivo>]
 
-Três quadros por plano (25%, 50%, 75%), do proxy da vN (padrão: a última) e do export (padrão: `final/<nome>.mp4`),
+Três quadros por plano (25%, 50%, 75%), do proxy da vN (padrão: a última) e do export (padrão: `final/<nome>.mp4`, ou o
+corpo guardado pelo `juntar.py` em `.cache/final/`),
 reduzidos a 90×160: a diferença média por pixel (0–255). Resolução e codificação dão ~2–4; uma camada que faltou (um
 insert ou motion vazio) dá dezenas. Acima de 12 o plano é marcado e o comando sai com erro; a folha com os piores, lado a
 lado (aprovada | export), vai para `.cache/conferir.png`.
@@ -46,7 +47,10 @@ def main() -> None:
     versoes = sorted((x for x in (p / 'versoes').iterdir() if x.name[1:].isdigit()), key=lambda x: int(x.name[1:]))
     v = p / 'versoes' / a.versao if a.versao else versoes[-1]
     nome = json.loads((p / 'edicao.json').read_text(encoding='utf-8')).get('nome') or a.slug
-    final = a.video or str(p / 'final' / f'{nome}.mp4')
+    # depois do juntar.py, final/<nome>.mp4 tem as vinhetas; o corpo está guardado em .cache/final/
+    exportado, guardado = p / 'final' / f'{nome}.mp4', p / '.cache' / 'final' / f'{nome} - sem vinhetas.mp4'
+    juntado = guardado.is_file() and (not exportado.is_file() or guardado.stat().st_mtime >= exportado.stat().st_mtime)
+    final = a.video or str(guardado if juntado else exportado)
     linhas = []
     for pl in json.loads((v / 'planos.json').read_text(encoding='utf-8')):
         for f in (0.25, 0.5, 0.75):

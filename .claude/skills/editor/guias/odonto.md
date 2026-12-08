@@ -163,7 +163,7 @@ Cor mais quente (a do publicado), trilha.
   amplia e levou ~45 min contra ~3 min (`serie-evidencia`). Ponha `"final": "1080"` no `edicao.json` antes do
   `render.py --final`. Depois, `uv run ferramentas/conferir.py <slug>` (cada plano contra a versão aprovada; nunca
   entregue sem ele passar) e `uv run ferramentas/juntar.py <slug>` (abertura + vídeo + cartela em
-  `final/<nome> - completa.mp4`, o arquivo que ele posta). Nada pesado rodando junto com o export.
+  `final/<nome>.mp4`, o único vídeo em `final/`: é o que ele posta e baixa). Nada pesado rodando junto com o export.
 - Tópicos apontados: `legenda.titulos` com `x`, `numero` e `sobra` (`etapas/09-legenda.md`). Cortes com
   `pausa_max` ~1,7: a pausa de quem está apontando é parte da cena (o padrão 0,15 a cortaria).
 - Passo a passo: `etapas/06-motions-e-elementos.md`. Gancho: `legenda.titulos`. Comentário: o elemento
