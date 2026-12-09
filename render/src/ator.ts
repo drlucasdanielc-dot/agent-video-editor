@@ -18,11 +18,12 @@ import { QUADRO } from './quadro'
  *    ombros enquadrados dentro (`escala` = a largura da caixa). */
 export type ModoAtor = 'janela' | 'recortado' | 'canto' | 'caixa'
 /** `topo`: na janela, onde ela começa dentro do quadro do ator (fração; padrão `TOPO_JANELA`): mais baixo, só a cabeça sai. */
-export type AjusteAtor = { modo?: ModoAtor; x?: number; y?: number; escala?: number; dx?: number; dy?: number; zoom?: number; topo?: number }
+/** `entrada: 'desce'` (só na tela dividida): o ator começa no quadro inteiro e desce até a metade de baixo. */
+export type AjusteAtor = { modo?: ModoAtor; x?: number; y?: number; escala?: number; dx?: number; dy?: number; zoom?: number; topo?: number; entrada?: 'desce' }
 export type Rosto = { cx: number; cy: number; w: number; h: number }
 /** `topo`: na janela, onde ela começa dentro do quadro do ator (fração); `raio`: o raio dos cantos (fração da largura
  *  do quadro do ator encolhido). */
-export type Geometria = { modo: 'metade' | ModoAtor; s: number; tx: number; ty: number; topo?: number; raio?: number; caixa?: { x: number; y: number; w: number; h: number } }
+export type Geometria = { modo: 'metade' | ModoAtor; s: number; tx: number; ty: number; topo?: number; raio?: number; caixa?: { x: number; y: number; w: number; h: number }; entrada?: 'desce' }
 
 export const NOME_MODO: Record<ModoAtor, string> = { janela: 'Janela', recortado: 'Recortado', canto: 'Canto', caixa: 'Caixa' }
 /** As posições de fábrica de cada modo (centro e tamanho, frações do quadro). A janela é a de antes da P5: o ator a 55%,
@@ -86,7 +87,8 @@ export function geometriaDoAtor(d: Divisao | null, aj: AjusteAtor | null | undef
     const m = metadeSemDeslocamento(d, aj, rosto)
     // o ator sempre cobre a área dele: embaixo (de f a 1 na altura) ou, deitado, à direita (de f a 1 na largura)
     const [xMax, yMax] = QUADRO.deitado ? [d.f, 0] : [0, d.f]
-    return { modo: 'metade', s: m.s, tx: limite(m.tx + (aj?.dx ?? 0), 1 - m.s, xMax), ty: limite(m.ty + (aj?.dy ?? 0), 1 - m.s, yMax) }
+    const g: Geometria = { modo: 'metade', s: m.s, tx: limite(m.tx + (aj?.dx ?? 0), 1 - m.s, xMax), ty: limite(m.ty + (aj?.dy ?? 0), 1 - m.s, yMax) }
+    return aj?.entrada ? { ...g, entrada: aj.entrada } : g
   }
   const modo = aj?.modo ?? 'janela'
   const p = PADRAO_MODO[modo]

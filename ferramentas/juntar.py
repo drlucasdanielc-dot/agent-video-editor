@@ -51,8 +51,9 @@ def juntar(corpo: Path, abertura: Path, cartela: Path, saida: Path) -> None:
     cmd = ['ffmpeg', '-v', 'error', '-y']
     for p in partes:
         cmd += ['-i', str(p)]
-    cmd += ['-filter_complex', ';'.join(filtros), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium',
-            '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', str(saida)]
+    cmd += ['-filter_complex', ';'.join(filtros), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow',
+            # o Instagram recomprime: quanto mais limpo o arquivo que chega, menos ele estraga (siso, 2026-12-08)
+            '-crf', '16', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', str(saida)]
     subprocess.run(cmd, check=True)
 
 

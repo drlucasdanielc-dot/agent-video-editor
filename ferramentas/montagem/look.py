@@ -29,7 +29,7 @@ def do_projeto(p: dict) -> dict:
 
 def ativo(look: dict | None) -> bool:
     return bool(look) and ((look.get('lut') and look.get('intensidade', 1) > 0) or VINHETAS.get(look.get('vinheta'), 0) > 0
-                           or NITIDEZ.get(look.get('nitidez') or 'sem', 0) > 0)
+                           or NITIDEZ.get(look.get('nitidez') or 'sem', 0) > 0 or bool(look.get('cor')))
 
 
 def mascara_vinheta(w: int, h: int, forca: float, destino: Path) -> Path:
@@ -60,6 +60,11 @@ def filtros(look: dict, entrada: str, saida: str, idx_mascara: int | None, altur
     else:
         f = [f'[{entrada}]format=gbrp[lk0]']
     atual = 'lk0'
+    cor = look.get('cor')
+    if cor:  # `cor`: {gama, saturacao, temperatura (K), mistura}: a pele mais quente e com cor (siso, v8: "branco demais")
+        f.append(f"[{atual}]eq=gamma={cor.get('gama', 1):.3f}:saturation={cor.get('saturacao', 1):.3f},"
+                 f"colortemperature=temperature={int(cor.get('temperatura', 6500))}:mix={cor.get('mistura', 0.6):.2f},format=gbrp[lkcor]")
+        atual = 'lkcor'
     k = float(look.get('intensidade', 1))
     if look.get('lut') and k > 0:
         cube = str(arquivo_lut(look['lut'])).replace("'", r"'\''")

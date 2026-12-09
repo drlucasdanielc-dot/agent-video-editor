@@ -566,7 +566,8 @@
     if (d.modo === "metade") {
       const m = metadeSemDeslocamento(d, aj, rosto);
       const [xMax, yMax] = QUADRO.deitado ? [d.f, 0] : [0, d.f];
-      return { modo: "metade", s: m.s, tx: limite2(m.tx + (aj?.dx ?? 0), 1 - m.s, xMax), ty: limite2(m.ty + (aj?.dy ?? 0), 1 - m.s, yMax) };
+      const g = { modo: "metade", s: m.s, tx: limite2(m.tx + (aj?.dx ?? 0), 1 - m.s, xMax), ty: limite2(m.ty + (aj?.dy ?? 0), 1 - m.s, yMax) };
+      return aj?.entrada ? { ...g, entrada: aj.entrada } : g;
     }
     const modo = aj?.modo ?? "janela";
     const p = PADRAO_MODO[modo];
@@ -1978,8 +1979,8 @@ ${b}`, tam, n: 2, sobra };
         return { ini: x.t.inicio, fim: x.t.fim, dividida: x.formato === "dividida", divisao: divisao && { ...divisao, ator } };
       }),
       ...comMotion.map((m) => {
-        const divisao = m.ator ? { modo: "atras", tipo: "atras", f: 1 } : m.dividida ? { modo: "metade", tipo: "area", f: QUADRO.deitado ? LADO : m.f } : null;
-        return { ini: m.ini, fim: m.fim, dividida: m.dividida || !!m.ator, divisao: divisao && { ...divisao, ator: geometriaDoAtor(divisao, m.ator ?? null, rostoEm?.(m.ini, m.fim) ?? null) } };
+        const divisao = m.ator?.modo ? { modo: "atras", tipo: "atras", f: 1 } : m.dividida ? { modo: "metade", tipo: "area", f: QUADRO.deitado ? LADO : m.f } : null;
+        return { ini: m.ini, fim: m.fim, dividida: m.dividida || !!m.ator?.modo, divisao: divisao && { ...divisao, ator: geometriaDoAtor(divisao, m.ator ?? null, rostoEm?.(m.ini, m.fim) ?? null) } };
       })
     ];
     const lugarEm = (ini, fim, t = (ini + fim) / 2) => {
@@ -1995,7 +1996,7 @@ ${b}`, tam, n: 2, sobra };
         const d2 = divisaoDe(x, banco, presets);
         return { modo: d2?.modo ?? "cheia", f: d2?.f ?? 1, rosto: null };
       }
-      if (m) return { modo: m.ator ? "atras" : m.dividida ? "metade" : "cheia", f: m.dividida && !m.ator ? m.f : 1, rosto: null };
+      if (m) return { modo: m.ator?.modo ? "atras" : m.dividida ? "metade" : "cheia", f: m.dividida && !m.ator?.modo ? m.f : 1, rosto: null };
       return { modo: "ator", f: 1, rosto };
     };
     const caixinhaEm = (ini, fim) => {

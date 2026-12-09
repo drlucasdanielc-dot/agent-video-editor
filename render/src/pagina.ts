@@ -133,9 +133,10 @@ async function iniciar() {
       return { ini: x.t.inicio, fim: x.t.fim, dividida: x.formato === 'dividida', divisao: divisao && { ...divisao, ator } }
     }),
     ...comMotion.map((m) => {
-      // com `ator`, o motion na tela toda e o ator pequeno por cima (o "ator embaixo", como nos inserts)
-      const divisao: Divisao | null = m.ator ? { modo: 'atras', tipo: 'atras', f: 1 } : m.dividida ? { modo: 'metade', tipo: 'area', f: QUADRO.deitado ? LADO : m.f } : null
-      return { ini: m.ini, fim: m.fim, dividida: m.dividida || !!m.ator, divisao: divisao && { ...divisao, ator: geometriaDoAtor(divisao, m.ator ?? null, rostoEm?.(m.ini, m.fim) ?? null) } }
+      // com `ator.modo`, o motion na tela toda e o ator pequeno por cima (o "ator embaixo", como nos inserts); sem o modo,
+      // a tela dividida meio a meio com o ajuste do ator (`zoom`, `dx`, `dy`) e a entrada (`entrada: 'desce'`)
+      const divisao: Divisao | null = m.ator?.modo ? { modo: 'atras', tipo: 'atras', f: 1 } : m.dividida ? { modo: 'metade', tipo: 'area', f: QUADRO.deitado ? LADO : m.f } : null
+      return { ini: m.ini, fim: m.fim, dividida: m.dividida || !!m.ator?.modo, divisao: divisao && { ...divisao, ator: geometriaDoAtor(divisao, m.ator ?? null, rostoEm?.(m.ini, m.fim) ?? null) } }
     }),
   ]
   // os elementos da direção e o texto dos planos Full ator com lettering (`elementos.ts`), cada um com o lugar onde cai
@@ -154,7 +155,7 @@ async function iniciar() {
       const d = divisaoDe(x, banco, presets)
       return { modo: d?.modo ?? 'cheia', f: d?.f ?? 1, rosto: null }
     }
-    if (m) return { modo: m.ator ? 'atras' : m.dividida ? 'metade' : 'cheia', f: m.dividida && !m.ator ? m.f : 1, rosto: null }
+    if (m) return { modo: m.ator?.modo ? 'atras' : m.dividida ? 'metade' : 'cheia', f: m.dividida && !m.ator?.modo ? m.f : 1, rosto: null }
     return { modo: 'ator', f: 1, rosto }
   }
   // a caixinha fica a pergunta inteira, com as telas trocando embaixo: na tela dividida, a costura mais alta do trecho

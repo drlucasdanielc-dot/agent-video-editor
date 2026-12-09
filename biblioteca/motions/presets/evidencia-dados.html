@@ -1,0 +1,342 @@
+<script type="application/json" id="preset">{"nome": "Dados de estudo (série O que a evidência diz)", "descricao": "O palco dos dados da série, nas cores do briefing (#162C49 e #40B187, sem serifa): capa com os estudos, card do artigo (título exato), barras, número grande, dois dados lado a lado, desenho esquemático do siso mesioangular, frases e o fechamento com o monograma LD. As cenas trocam dentro do plano, presas às palavras (valores.cenas). Na tela dividida (tela: dividida) ocupa a metade de cima, com ele numa caixa embaixo; na tela cheia, centrado.", "fundo": "gradiente", "duracao": 8.0, "sons": {"cena": {"rotulo": "Troca de cena", "som": "swoosh-06", "intensidade": "medio"}, "item": {"rotulo": "Item / barra entra", "som": "es-bubble-sound", "intensidade": "medio"}, "numero": {"rotulo": "Número grande bate", "som": "es-low-hit", "intensidade": "baixo"}, "enche": {"rotulo": "Barra enchendo / número contando", "som": "display-digits-curto", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"tela": {"tipo": "texto", "rotulo": "metade (meio a meio, sem moldura, ele descendo), dividida (ele na caixa) ou cheia", "padrao": "dividida"}, "cenas": {"tipo": "texto", "rotulo": "Cenas (JSON): [{t, tipo: capa|estudo|imagem|barras|numero|lado|esquema|nervo|frase|fim, ...}]", "padrao": "[{\"t\":0,\"tipo\":\"capa\",\"sobre\":\"O QUE A EVIDÊNCIA DIZ\",\"titulo\":\"SISO SEM SINTOMAS\",\"sub\":\"O QUE 3 ESTUDOS DIZEM\",\"cards\":[\"ESTUDO 1 · TOEDTLING 2024\",\"ESTUDO 2 · REVUELTA-CORTÉS 2025\",\"ESTUDO 3 · KANG 2020\"],\"tc\":[1.5,2.2,2.9]},{\"t\":4.5,\"tipo\":\"numero\",\"grande\":\"64%\",\"sobre\":\"quase 2 em cada 3\",\"sub\":\"cárie no dente vizinho\"}]"}}</script>
+<style>
+  @font-face { font-family: "Jakarta"; src: url(/biblioteca/marca/jakarta.woff2); font-weight: 200 800; font-display: block; }
+  #cena { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", Inter, sans-serif; color: #fff;
+    background: radial-gradient(95% 60% at 50% 30%, #1f3b60 0%, #162C49 58%, #0f2038 100%); }
+  #grade { position: absolute; left: -90px; top: -90px; right: -90px; bottom: -90px;
+    background-image: linear-gradient(rgba(255,255,255,0.05) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.05) 2px, transparent 2px);
+    background-size: 90px 90px; }
+  #dados { position: absolute; left: 0; right: 0; }
+  .c { position: absolute; left: 80px; right: 80px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; opacity: 0; color: #fff; }
+  .verde { color: #40B187; }
+  .sobre { font-size: 38px; font-weight: 700; letter-spacing: 7px; color: #40B187; }
+  .titulo { font-size: 92px; font-weight: 800; letter-spacing: -2px; line-height: 1.02; margin-top: 18px; }
+  .sub { font-size: 40px; font-weight: 600; letter-spacing: 3px; color: rgba(255,255,255,0.78); margin-top: 18px; }
+  .linha { width: 120px; height: 7px; border-radius: 4px; background: #40B187; margin: 30px auto 0; transform-origin: 50% 50%; }
+  .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; width: 100%; }
+  .card { border: 3px solid rgba(64,177,135,0.75); border-radius: 18px; padding: 18px 26px; font-size: 34px; font-weight: 700; letter-spacing: 2px; background: rgba(15,32,56,0.6); text-align: left; }
+  .card b { color: #40B187; }
+  .artigo { font-size: 33px; font-weight: 500; line-height: 1.32; color: rgba(255,255,255,0.86); font-style: italic; margin-top: 26px; max-width: 900px; }
+  .meta { font-size: 31px; font-weight: 700; letter-spacing: 2px; line-height: 1.4; margin-top: 30px; color: #fff; }
+  .meta i { font-style: normal; color: #40B187; }
+  .barras { width: 100%; display: flex; flex-direction: column; gap: 30px; margin-top: 34px; }
+  .barra { text-align: left; }
+  .barra .rot { font-size: 34px; font-weight: 700; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }
+  .barra .rot small { display: block; font-size: 26px; font-weight: 500; color: rgba(255,255,255,0.65); letter-spacing: 0; margin-top: 4px; }
+  .barra .val { font-size: 64px; font-weight: 800; color: rgba(255,255,255,0.9); white-space: nowrap; }
+  .barra .trilho { margin-top: 12px; height: 34px; border-radius: 17px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .barra .enche { height: 100%; border-radius: 17px; background: rgba(255,255,255,0.55); transform-origin: 0 50%; }
+  .barra.dest .val { color: #40B187; }
+  .barra.dest .enche { background: #40B187; }
+  .nota { font-size: 28px; font-weight: 500; color: rgba(255,255,255,0.7); margin-top: 30px; line-height: 1.35; }
+  .grande { font-size: 300px; font-weight: 800; letter-spacing: -10px; line-height: 0.95; color: #40B187; }
+  .lado { display: flex; gap: 32px; width: 100%; margin-top: 36px; }
+  .caixa { flex: 1; border: 3px solid rgba(255,255,255,0.28); border-radius: 26px; padding: 30px 22px; background: rgba(15,32,56,0.55); }
+  .caixa .r { font-size: 29px; font-weight: 700; letter-spacing: 2px; line-height: 1.3; color: rgba(255,255,255,0.85); }
+  .caixa .v { font-size: 132px; font-weight: 800; letter-spacing: -4px; line-height: 1.05; margin-top: 12px; }
+  .caixa .tx { font-size: 40px; font-weight: 700; line-height: 1.25; margin-top: 18px; }
+  .caixa.dest { border-color: #40B187; box-shadow: 0 0 60px rgba(64,177,135,0.28); }
+  .caixa.dest .v, .caixa.dest .r { color: #40B187; }
+  .frase { font-size: 104px; font-weight: 800; letter-spacing: -2px; line-height: 1.06; }
+  .esq { width: 920px; height: 560px; margin-top: 10px; }
+  .esq .osso { fill: rgba(255,255,255,0.06); stroke: rgba(255,255,255,0.25); stroke-width: 3; }
+  .esq .dente { fill: rgba(255,255,255,0.12); stroke: #fff; stroke-width: 6; stroke-linejoin: round; }
+  .esq .siso { stroke: #40B187; fill: rgba(64,177,135,0.16); }
+  .esq .toque { fill: #40B187; }
+  .esq text { font-family: "Jakarta", Inter, sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 2px; fill: #fff; }
+  .esq text.v { fill: #40B187; }
+  .rotulo { position: absolute; transform: translate(-50%, -100%); font-size: 30px; font-weight: 800; letter-spacing: 2px; color: #fff; white-space: nowrap; text-shadow: 0 4px 14px rgba(0,0,0,0.5); }
+  .rotulo.verde { color: #8FE0BE; }
+  .selo { position: absolute; right: 22px; bottom: 16px; font-size: 22px; font-weight: 600; color: rgba(255,255,255,0.6); }
+  .ld { position: absolute; width: 74px; opacity: 0; }
+  .print { width: 900px; border-radius: 22px; overflow: hidden; background: #fff; margin-top: 30px; box-shadow: 0 30px 80px rgba(0,0,0,0.45); }
+  .print img { display: block; width: 100%; transform-origin: 50% 30%; }
+  .nervo { position: relative; margin-top: 18px; }
+</style>
+<div id="cena">
+  <div id="grade"></div>
+  <div id="dados"></div>
+  <img class="ld" id="ld" src="/biblioteca/marca/monograma.png">
+</div>
+<script>
+import('/biblioteca/motions/modelos-opus/video-comum/anatomy.js').then((A) => {
+  const D = MOTION.duracao
+  const c = MOTION.campos
+  const H = MOTION.altura || 1920
+  const tela = String(c.tela || 'dividida')
+  const cheia = tela === 'cheia'
+  // metade: a tela dividida meio a meio, sem moldura; o painel ocupa só a metade de cima e entra descendo junto com ele
+  const metade = tela === 'metade'
+  if (metade) Object.assign(document.getElementById('cena').style, { bottom: 'auto', height: H / 2 + 'px' })
+  const palco = document.getElementById('dados')
+  // na dividida, a metade de cima (acima da caixa dele, que começa a ~50% da altura); na cheia, a tela toda
+  palco.style.top = cheia ? '170px' : '40px'
+  palco.style.height = cheia ? (H - 170 - 330) + 'px' : (H * 0.5 - (metade ? 80 : 70)) + 'px'
+  let cenas = []
+  try { cenas = JSON.parse(c.cenas || '[]') } catch (e) { cenas = [] }
+  cenas.sort((a, b) => (a.t || 0) - (b.t || 0))
+  const entra = motion.curva(0.25, 0.1, 0.1, 1)
+  const tl = gsap.timeline({ paused: true })
+  tl.to({}, { duration: D }, 0)
+  const ate = (t) => Math.max(0, Math.min(t, D - 0.4))
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  // um elemento que entra com um deslize curto (o estilo calmo do briefing)
+  const surge = (e, t, som, dy) => {
+    t = ate(t)
+    // todo elemento que aparece soa (criador, siso v7: sem som o motion passa despercebido); só um null explícito cala
+    if (som !== null) motion.som(som || 'item', t)
+    tl.fromTo(e, { opacity: 0, y: dy == null ? 34 : dy }, { opacity: 1, y: 0, duration: 0.5, ease: entra }, t)
+  }
+  const desenhos = []
+  // o canal do nervo do motor do site (como em video-comum/quadro.js): um ponto em s 0..1 (da frente para o ramo) e o
+  // nervo reacendendo do ramo para a frente (k 0..1)
+  function canal(s) {
+    const C = A.CANAL, n = C.length - 1, f = Math.max(0, Math.min(1, s)) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i
+    const P = (j) => C[Math.max(0, Math.min(n, j))]
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2)
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    const b = (a, c, d, e) => (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * c + 3 * (1 - u) * u * u * d + u ** 3 * e
+    return [b(p1[0], c1[0], c2[0], p2[0]), b(p1[1], c1[1], c2[1], p2[1])]
+  }
+  let CANAL_LEN = 0
+  for (let i = 1; i <= 200; i++) { const a = canal((i - 1) / 200), b = canal(i / 200); CANAL_LEN += Math.hypot(b[0] - a[0], b[1] - a[1]) }
+  const CANAL_REV = A.smoothPath([...A.CANAL].reverse())
+  function nervoVerde(ctx, k) {
+    if (k <= 0) return
+    ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([CANAL_LEN * k, CANAL_LEN * 2])
+    ctx.strokeStyle = 'rgba(247,222,142,0.5)'; ctx.lineWidth = 34; ctx.stroke(CANAL_REV)
+    ctx.strokeStyle = '#FBE6A2'; ctx.lineWidth = 15; ctx.stroke(CANAL_REV)
+    ctx.restore()
+  }
+  const constroi = {
+    capa(s, el, t0) {
+      if (s.sobre) { const a = h('div', 'sobre', esc(s.sobre)); el.appendChild(a); surge(a, t0, null, 20) }
+      const ti = h('div', 'titulo', esc(s.titulo)); el.appendChild(ti); surge(ti, t0 + 0.15)
+      if (s.sub) { const b = h('div', 'sub', esc(s.sub)); el.appendChild(b); surge(b, t0 + 0.35) }
+      const ln = h('div', 'linha'); el.appendChild(ln)
+      tl.fromTo(ln, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: entra }, ate(t0 + 0.45))
+      if (s.cards) {
+        const box = h('div', 'cards'); el.appendChild(box)
+        s.cards.forEach((txt, i) => {
+          const [n, ...resto] = String(txt).split('·')
+          const k = h('div', 'card', resto.length ? `<b>${esc(n.trim())}</b> · ${esc(resto.join('·').trim())}` : esc(txt))
+          box.appendChild(k)
+          surge(k, (s.tc && s.tc[i] != null) ? s.tc[i] : t0 + 0.8 + i * 0.5, 'item', 0)
+          tl.fromTo(k, { x: -60 }, { x: 0, duration: 0.5, ease: entra }, ate((s.tc && s.tc[i] != null) ? s.tc[i] : t0 + 0.8 + i * 0.5))
+        })
+      }
+    },
+    estudo(s, el, t0) {
+      const a = h('div', 'sobre', esc(s.num)); el.appendChild(a); surge(a, t0, null, 20)
+      if (s.artigo) { const b = h('div', 'artigo', '“' + esc(s.artigo) + '”'); el.appendChild(b); surge(b, t0 + 0.2) }
+      const m = h('div', 'meta', (s.meta || []).map((x, i) => i === 0 ? `<i>${esc(x)}</i>` : esc(x)).join('<br>'))
+      el.appendChild(m); surge(m, s.tm != null ? s.tm : t0 + 0.45, 'item')
+      const ln = h('div', 'linha'); el.appendChild(ln)
+      tl.fromTo(ln, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: entra }, ate(t0 + 0.5))
+    },
+    barras(s, el, t0) {
+      if (s.titulo) { const a = h('div', 'sobre', esc(s.titulo)); el.appendChild(a); surge(a, t0, null, 20) }
+      const box = h('div', 'barras'); el.appendChild(box)
+      ;(s.barras || []).forEach((b, i) => {
+        const e = h('div', 'barra' + (b.dest ? ' dest' : ''),
+          `<div class="rot"><div>${esc(b.rot)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div><div class="val">${esc(b.texto)}</div></div><div class="trilho"><div class="enche"></div></div>`)
+        box.appendChild(e)
+        const t = b.t != null ? b.t : t0 + 0.3 + i * 0.5
+        surge(e, t, b.ja ? null : 'item', 20)
+        if (b.ja) tl.set(e, { opacity: 1, y: 0 }, ate(t0))
+        // a barra enche no tempo do som (display-digits: 1,435 s do começo ao bipe final): começa e termina junto com ele
+        const ENCHE = 1.40
+        if (!b.ja) motion.som('enche', t + 0.1 + 1.38)  // display-digits-curto: 1,40 s, golpe em 1,38; acaba com a barra
+        tl.fromTo(e.querySelector('.enche'), { scaleX: 0 }, { scaleX: Math.max(0.02, (b.valor || 0) / (s.max || 100)), duration: b.ja ? 0.01 : ENCHE, ease: 'power1.out' }, ate(b.ja ? t0 : t + 0.1))
+        if (b.acende != null) {
+          tl.to(e.querySelector('.val'), { color: '#40B187', duration: 0.3 }, ate(b.acende))
+          tl.to(e.querySelector('.enche'), { backgroundColor: '#40B187', duration: 0.3 }, ate(b.acende))
+          motion.som('item', ate(b.acende))
+        }
+      })
+      if (s.nota) { const n = h('div', 'nota', esc(s.nota)); el.appendChild(n); surge(n, s.tn != null ? s.tn : t0 + 0.6) }
+    },
+    numero(s, el, t0) {
+      if (s.sobre) { const a = h('div', 'sub', esc(s.sobre)); el.appendChild(a); surge(a, t0, null, 20) }
+      const g = h('div', 'grande', esc(s.grande)); el.appendChild(g)
+      const tg = ate(s.tg != null ? s.tg : t0 + 0.15)
+      // o número conta subindo (com o som de contagem) e bate quando chega (criador, siso v8)
+      const m = String(s.grande || '').match(/^(\D*)(\d+(?:[.,]\d+)?)(.*)$/)
+      tl.fromTo(g, { opacity: 0, y: 50, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: entra }, tg)
+      if (m) {
+        const alvo = parseFloat(m[2].replace(',', '.')), casas = (m[2].split(/[.,]/)[1] || '').length, sep = m[2].includes(',') ? ',' : '.'
+        const n = { v: 0 }
+        const CONTA = 1.40  // a contagem dura o som inteiro até o bipe final, que cai junto com a batida do número
+        motion.som('enche', tg + 1.38)
+        tl.fromTo(n, { v: 0 }, { v: alvo, duration: CONTA, ease: 'power1.out', onUpdate: () => { g.textContent = m[1] + n.v.toFixed(casas).replace('.', sep) + m[3] } }, tg)
+        motion.som('numero', ate(tg + CONTA))
+        tl.fromTo(g, { scale: 1.12 }, { scale: 1, duration: 0.3, ease: 'power2.out', immediateRender: false }, ate(tg + CONTA))
+      } else motion.som('numero', tg)
+      const ln = h('div', 'linha'); ln.style.width = '260px'; el.appendChild(ln)
+      tl.fromTo(ln, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: entra }, ate(tg + 0.3))
+      if (s.sub) { const b = h('div', 'nota', esc(s.sub)); b.style.fontSize = '36px'; el.appendChild(b); surge(b, tg + 0.4) }
+    },
+    lado(s, el, t0) {
+      if (s.titulo) { const a = h('div', 'sobre', esc(s.titulo)); el.appendChild(a); surge(a, t0, null, 20) }
+      caixas(s, el, t0)
+      if (s.nota) { const n = h('div', 'nota', esc(s.nota)); n.style.fontSize = '38px'; n.style.color = '#fff'; n.style.fontWeight = '700'; el.appendChild(n); surge(n, s.tn != null ? s.tn : t0 + 1.2, 'item') }
+    },
+    imagem(s, el, t0) {
+      // um print (a página do artigo no PubMed) num card branco, com uma aproximação lenta enquanto a cena dura
+      if (s.titulo) { const a = h('div', 'sobre', esc(s.titulo)); el.appendChild(a); surge(a, t0, null, 20) }
+      const box = h('div', 'print'); const img = h('img'); img.src = s.src; box.appendChild(img); el.appendChild(box)
+      surge(box, t0 + 0.12, null, 40)
+      tl.fromTo(img, { scale: 1 }, { scale: 1.05, duration: Math.max(0.5, (s.ate || D) - t0), ease: 'none' }, ate(t0))
+      if (s.nota) { const n = h('div', 'nota', esc(s.nota)); el.appendChild(n); surge(n, s.tn != null ? s.tn : t0 + 0.5) }
+    },
+    nervo(s, el, t0) {
+      // a etapa "O nervo" do quadro animado do site (modelos-opus/anim-siso-nervo): o corte lateral com o siso de raízes
+      // fundas, o nervo acendendo do ramo para a frente (lábio e queixo), pulsos de luz e o anel nas pontas das raízes
+      if (s.titulo) { const a = h('div', 'sobre', esc(s.titulo)); el.appendChild(a); surge(a, t0, null, 20) }
+      const W0 = 920, H0 = s.altura || 540, SC = 1.0, FX = 50, FY = 80
+      const cv = h('canvas'); cv.width = W0 * 2; cv.height = H0 * 2
+      Object.assign(cv.style, { width: W0 + 'px', height: H0 + 'px', borderRadius: '28px', display: 'block' })
+      const caixa = h('div', 'nervo'); caixa.appendChild(cv); el.appendChild(caixa)
+      const naTela = ([x, y]) => [W0 / 2 + (x - FX) * SC, H0 / 2 + (y - FY) * SC]
+      const rot = (txt, [x, y], cls) => { const r = h('div', 'rotulo ' + (cls || ''), esc(txt)); Object.assign(r.style, { left: x + 'px', top: y + 'px' }); caixa.appendChild(r); return r }
+      const RH = 226, M3F = { ...A.M3.saudavel, rh: RH }
+      const ponta = A.toothPoint(M3F, 0, 0.97 * RH)
+      const tn = ate(s.tl != null ? s.tl : t0 + 0.4)
+      const r1 = rot('NERVO', naTela(canal(0.28)).map((v, i) => v - (i ? 34 : 0)), 'verde'), r2 = rot('RAÍZES DO SISO', naTela([ponta[0] + 40, ponta[1] - 120]))
+      caixa.appendChild(h('div', 'selo', 'Exemplo esquemático'))
+      surge(caixa, t0 + 0.05, null, 20)
+      tl.fromTo(r1, { opacity: 0 }, { opacity: 1, duration: 0.4 }, ate(tn + 0.5))
+      tl.fromTo(r2, { opacity: 0 }, { opacity: 1, duration: 0.4 }, ate(tn + 1.6))
+      motion.som('item', tn)
+      const k = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
+      const io = (x) => 0.5 - 0.5 * Math.cos(Math.PI * x)
+      desenhos.push((t) => {
+        const ctx = cv.getContext('2d')
+        ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, W0, H0)
+        ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W0, H0, 28); ctx.clip()
+        ctx.translate(W0 / 2, H0 / 2); ctx.scale(SC, SC); ctx.translate(-FX, -FY)
+        A.drawSection(ctx, { kind: 'saudavel', m3: { rh: RH } })
+        nervoVerde(ctx, io(k(t, tn, tn + 2.2)))
+        const d = t - tn
+        for (let i = 0; i < 8; i++) {
+          const p = (d - 0.4 - i * 0.45) / 1.6
+          if (p <= 0 || p >= 1) continue
+          const [x, y] = canal(0.98 + (0.04 - 0.98) * p)
+          ctx.save(); ctx.globalAlpha *= Math.sin(p * Math.PI)
+          const g = ctx.createRadialGradient(x, y, 0, x, y, 34)
+          g.addColorStop(0, 'rgba(255,240,190,0.95)'); g.addColorStop(1, 'rgba(255,240,190,0)')
+          ctx.fillStyle = g; ctx.fillRect(x - 34, y - 34, 68, 68)
+          ctx.fillStyle = '#FFF6DA'; ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+        }
+        const an = k(t, tn + 1.4, tn + 2.1)
+        if (an > 0) {
+          const pul = 0.5 + 0.5 * Math.sin((t - tn) * 3.2)
+          ctx.save(); ctx.strokeStyle = '#8FE0BE'; ctx.lineWidth = 7
+          ctx.beginPath(); ctx.arc(ponta[0], ponta[1] + 6, 44 + 6 * pul, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * an); ctx.stroke(); ctx.restore()
+        }
+        ctx.restore()
+      })
+      if (s.itens) caixas(s, el, t0)
+      if (s.nota) { const n = h('div', 'nota', esc(s.nota)); n.style.fontSize = '38px'; n.style.color = '#fff'; n.style.fontWeight = '700'; el.appendChild(n); surge(n, s.tn != null ? s.tn : t0 + 1.2, 'item') }
+    },
+  }
+  function caixas(s, el, t0) {
+      const box = h('div', 'lado'); el.appendChild(box)
+      ;(s.itens || []).forEach((it, i) => {
+        const k = h('div', 'caixa' + (it.dest ? ' dest' : ''),
+          `<div class="r">${esc(it.rot)}</div>` + (it.valor ? `<div class="v">${esc(it.valor)}</div>` : '') + (it.texto ? `<div class="tx">${esc(it.texto)}</div>` : ''))
+        box.appendChild(k)
+        const t = it.t != null ? it.t : t0 + 0.3 + i * 0.6
+        surge(k, t, it.dest && it.valor ? 'numero' : 'item')
+      })
+  }
+  Object.assign(constroi, {
+    esquema(s, el, t0) {
+      if (s.titulo) { const a = h('div', 'sobre', esc(s.titulo)); el.appendChild(a); surge(a, t0, null, 20) }
+      // o corte lateral do motor dos motions do site (modelos-opus/video-comum/anatomy.js, o mesmo modelo anatômico
+      // de drlucasdaniel.com): o siso mesioangular encostado no 2º molar; o contato acende e a cárie aparece no vizinho
+      const W0 = 920, H0 = 600, SC = 1.12, FX = 120, FY = 10
+      const cv = h('canvas', 'esq'); cv.width = W0 * 2; cv.height = H0 * 2
+      Object.assign(cv.style, { width: W0 + 'px', height: H0 + 'px', borderRadius: '28px', marginTop: '18px' })
+      const caixa = h('div', null); caixa.style.position = 'relative'; caixa.appendChild(cv); el.appendChild(caixa)
+      const naTela = ([x, y]) => [W0 / 2 + (x - FX) * SC, H0 / 2 + (y - FY) * SC]
+      const rot = (txt, [x, y], cls) => {
+        const r = h('div', 'rotulo ' + (cls || ''), esc(txt)); Object.assign(r.style, { left: x + 'px', top: y + 'px' }); caixa.appendChild(r); return r
+      }
+      const m2 = naTela(A.toothPoint(A.M2, 0, -A.M2.ch - 26))
+      const m3 = naTela([330, -150])
+      const cp = naTela(A.contactPoint('vizinho'))
+      const r2 = rot('2º MOLAR', m2), r3 = rot('SISO', m3, 'verde')
+      const selo = h('div', 'selo', 'Exemplo esquemático'); caixa.appendChild(selo)
+      surge(caixa, t0 + 0.05, null, 20)
+      const tc = ate(s.ts != null ? s.ts : t0 + 0.5), tk = ate(s.tt != null ? s.tt : tc + 0.9)
+      tl.fromTo([r2, r3], { opacity: 0 }, { opacity: 1, duration: 0.4 }, tc)
+      motion.som('item', tc)
+      motion.som('item', tk)
+      desenhos.push((t) => {
+        const ctx = cv.getContext('2d')
+        ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, W0, H0)
+        ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, W0, H0, 28); ctx.clip()
+        ctx.translate(W0 / 2, H0 / 2); ctx.scale(SC, SC); ctx.translate(-FX, -FY)
+        const k = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)))
+        A.drawSection(ctx, { kind: 'vizinho', contact: k(tc, tc + 0.6), carieVizinho: k(tk, tk + 0.8) })
+        ctx.restore()
+        // o anel verde no ponto de contato, pulsando devagar enquanto a cena segue
+        const a = k(tc, tc + 0.4)
+        if (a > 0) {
+          const p = 0.5 + 0.5 * Math.sin((t - tc) * 3.2)
+          ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#40B187'; ctx.lineWidth = 6
+          ctx.beginPath(); ctx.arc(cp[0], cp[1], 22 + 7 * p, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
+        }
+      })
+      if (s.nota) { const n = h('div', 'nota', esc(s.nota)); el.appendChild(n); surge(n, s.tn != null ? s.tn : tk) }
+    },
+    frase(s, el, t0) {
+      ;(s.linhas || []).forEach((l, i) => {
+        const e = h('div', l.cls || 'frase', esc(l.texto))
+        if (l.verde) e.classList.add('verde')
+        if (l.tam) e.style.fontSize = l.tam + 'px'
+        if (i) e.style.marginTop = (l.gap != null ? l.gap : 14) + 'px'
+        el.appendChild(e)
+        surge(e, l.t != null ? l.t : t0 + i * 0.3, l.som === undefined ? (i ? 'item' : null) : l.som)
+      })
+    },
+  })
+  constroi.fim = constroi.frase
+  cenas.forEach((s, i) => {
+    const t0 = Math.max(0, s.t || 0)
+    const t1 = i + 1 < cenas.length ? cenas[i + 1].t : D + 1
+    const el = h('div', 'c'); palco.appendChild(el)
+    ;(constroi[s.tipo] || constroi.frase)(s, el, t0)
+    // a cena aparece (o 1º quadro já tem algo) e sai deslizando para cima quando a próxima chega
+    tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: i ? 0.35 : 0.01 }, t0)
+    if (i) motion.som('cena', t0)
+    if (t1 < D) tl.to(el, { opacity: 0, y: -40, duration: 0.3, ease: 'power1.in' }, Math.max(t0, t1 - 0.3))
+    if (s.ld) {
+      const ld = document.getElementById('ld')
+      // o monograma discreto no canto de cima à direita
+      Object.assign(ld.style, { right: '56px', top: cheia ? '120px' : '48px' })
+      tl.fromTo(ld, { opacity: 0 }, { opacity: 0.9, duration: 0.6 }, t0 + 0.2)
+      if (t1 < D) tl.to(ld, { opacity: 0, duration: 0.3 }, Math.max(t0, t1 - 0.3))
+    }
+  })
+  // chega e sai num esmaecer curto (sem o pulo do corte seco); a cena nunca para: a grade anda devagar
+  if (metade) {
+    // o painel desce do alto junto com ele (exportacao.ENTRADA_DESCE, a mesma curva) e fica até o corte
+    tl.fromTo('#cena', { yPercent: -100 }, { yPercent: 0, duration: Math.min(0.55, D / 3), ease: 'power2.out' }, 0)
+    motion.som('cena', 0)
+  } else {
+    motion.som('cena', 0)
+    tl.fromTo('#cena', { opacity: 0 }, { opacity: 1, duration: Math.min(0.3, D / 4), ease: 'power1.out' }, 0)
+    tl.to('#cena', { opacity: 0, duration: Math.min(0.25, D / 5), ease: 'power1.in' }, D - Math.min(0.25, D / 5))
+  }
+  tl.fromTo('#grade', { x: 0, y: 0 }, { x: 45, y: 60, duration: D, ease: 'none' }, 0)
+  tl.fromTo('#dados', { scale: 1 }, { scale: 1.03, duration: D, ease: 'none', transformOrigin: '50% 50%' }, 0)
+  // nada passa do fim do plano: um tween além de D esticaria a linha do tempo inteira (o runtime escala pela duração)
+  tl.getChildren(false, true, true).forEach((x) => { if (x.endTime() > D + 1e-3) x.duration(Math.max(0.01, D - x.startTime())) })
+  motion.aCada((t) => desenhos.forEach((f) => f(t)))
+  motion.pronto(tl)
+})
+</script>

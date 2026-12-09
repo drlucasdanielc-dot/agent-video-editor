@@ -29,6 +29,7 @@ JANELA = {'y0': 0.72, 'escala': 0.55, 'raio': 0.07}  # o ator no "insert atrás"
 
 ZOOM_LENTO = {'por_segundo': 0.03, 'maximo': 0.15}  # os presets do Full ator (iguais a `ator/movimento.ts`)
 ZOOM_SECO = 0.18
+ENTRADA_DESCE = 0.55  # s do ator descendo do quadro inteiro até a metade de baixo (`entrada: 'desce'`, igual ao motion)
 
 
 def _movimentos(movimentos: list[dict], w: int, h: int, entrada: str, saida: str) -> str:
@@ -220,7 +221,13 @@ def _ator_na_geometria(partes: list[str], divisoes: list[tuple[float, float, dic
     # a tela dividida: escala e posição por trecho (fora dos trechos, o ator como foi gravado)
     escala = '+'.join(f"{na_faixa(a, b)}*{g['s'] - 1:.5f}" for a, b, g in metades if abs(g['s'] - 1) > 1e-4)
     x = '+'.join(f"{na_faixa(a, b)}*{g['tx']:.5f}*W" for a, b, g in metades if abs(g['tx']) > 1e-5) or '0'
-    y = '+'.join(f"{na_faixa(a, b)}*{g['ty']:.5f}*H" for a, b, g in metades if abs(g['ty']) > 1e-5) or '0'
+    # `entrada: 'desce'`: o ator começa no quadro inteiro e desce até a metade de baixo (EP 1 siso v3: "não de uma vez")
+    def desce(a: float, b: float, g: dict) -> str:
+        if g.get('entrada') != 'desce':
+            return ''
+        d = min(ENTRADA_DESCE, (b - a) / 3)
+        return f'*(1-pow(max(0,1-(t-{a:.4f})/{d:.3f}),3))'
+    y = '+'.join(f"{na_faixa(a, b)}*{g['ty']:.5f}*H{desce(a, b, g)}" for a, b, g in metades if abs(g['ty']) > 1e-5) or '0'
     ator0 = 'ator0'
     if escala:
         partes.append(f"[ator0]scale=w='trunc(iw*(1+{escala})/2)*2':h='trunc(ih*(1+{escala})/2)*2':eval=frame[ator0s]")
