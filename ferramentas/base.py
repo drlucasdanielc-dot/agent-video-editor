@@ -197,6 +197,40 @@ def pasta(slug: str) -> Path:
     return p
 
 
+def abrir_pasta(p: Path) -> None:
+    """Abre a pasta no explorador de arquivos do sistema (Explorer, Finder…)."""
+    if os.name == 'nt':
+        os.startfile(str(p))
+    else:
+        subprocess.run(['open' if sys.platform == 'darwin' else 'xdg-open', str(p)], check=False)
+
+
+def vivo(pid) -> bool:
+    """O processo ainda existe? No Windows o `os.kill(pid, 0)` não serve para perguntar: ele manda um Ctrl+C."""
+    if os.name != 'nt':
+        try:
+            os.kill(int(pid), 0)
+            return True
+        except PermissionError:
+            return True
+        except (OSError, ValueError):
+            return False
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL('kernel32')
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    h = k.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return False
+    codigo = wintypes.DWORD()
+    ok = k.GetExitCodeProcess(h, ctypes.byref(codigo))
+    k.CloseHandle(h)
+    return bool(ok) and codigo.value == 259  # STILL_ACTIVE
+
+
 def recusar_pelo_app(o_que: str) -> None:
     """A sessão aberta pelo botão "Enviar para o Claude" não tem quem aprove: export final e afins ficam para o chat."""
     if os.environ.get('EDITOR_PELO_APP'):

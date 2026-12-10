@@ -29,7 +29,8 @@ Rotas (JSON; um erro volta como {"erro": "…"}, com 422 numa validação):
   (num aprovado, exporta de novo) · PUT …/<slug>/texto/v<N>/<i> {texto} (o criador edita o texto do slide i, de 0, na
   própria vN) · PUT …/<slug>/nome {nome} · PUT …/<slug>/revisao/v<N> (aprovar exporta, em segundo
   plano) · PUT …/<slug>/margens {v, slide, margens} | {padrao} | {v, slide, arrasta} | {v, slide, acao} · POST …/<slug>/abrir-final · DELETE /api/carrosseis/<slug> (vai para a lixeira).
-- POST /api/projetos/<slug>/abrir-final: abre no Finder a pasta dos exports (final/: as saídas, cada uma com o .md).
+- POST /api/projetos/<slug>/abrir-final: abre a pasta dos exports (final/: as saídas, cada uma com o .md).
+- GET|POST|DELETE /api/projetos/<slug>/exportar: o botão Exportar final (ferramentas/exportar.py).
 - GET /api/aprendizados (as áreas, com os bullets "Do criador", do geral e das categorias) · GET|PUT
   /api/aprendizados/<área>[?categoria=…] {texto} (o aprendizados/<área>.md, ou o exemplos/<categoria>/aprendizados/<área>.md)
   · GET /api/aprendizados/imagens/<nome> (as imagens que os .md mostram).
@@ -73,7 +74,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import claude_app  # noqa: E402
-from base import (ANIMACOES, APRENDIZADOS, BIBLIOTECA, CATEGORIA_PADRAO, EXEMPLOS, PROJETOS, RAIZ, apagar_de_vez, gravar_json, ler_json, listar_lixeira, migrar_lixeiras_antigas,  # noqa: E402
+import exportar  # noqa: E402
+from base import (abrir_pasta, vivo, ANIMACOES, APRENDIZADOS, BIBLIOTECA, CATEGORIA_PADRAO, EXEMPLOS, PROJETOS, RAIZ, apagar_de_vez, gravar_json, ler_json, listar_lixeira, migrar_lixeiras_antigas,  # noqa: E402
                   para_lixeira, preparar_biblioteca, renders_rodando, tamanho, renomear_tags, restaurar_da_lixeira, tag_limpa, tags_limpas)
 
 PORTA = 8719
@@ -246,6 +248,8 @@ def _enviar_ao_claude(h, q, slug):
     _projeto_do_claude(slug)
     if not claude_app.pendentes(slug):
         raise Erro('Não há comentários pendentes.', 422)
+    if exportar.rodando():
+        raise Erro('Espere o export final terminar.', 409)
     try:
         claude_app.iniciar(slug)
     except claude_app.Ocupado as e:
@@ -259,6 +263,38 @@ def _enviar_ao_claude(h, q, slug):
 def _parar_claude(h, q, slug):
     if claude_app.estado(slug)['rodando']:  # só o envio deste projeto
         claude_app.parar()
+    return {'ok': True}
+
+
+# ---- o botão "Exportar final" (ferramentas/exportar.py)
+
+@rota('GET', r'/api/projetos/([\w-]+)/exportar')
+def _estado_exportar(h, q, slug):
+    _projeto_do_claude(slug)
+    return exportar.estado(slug)
+
+
+@rota('POST', r'/api/projetos/([\w-]+)/exportar')
+def _exportar_final(h, q, slug):
+    _projeto_do_claude(slug)
+    if not versoes(claude_app.PROJETOS / slug):
+        raise Erro('Este projeto ainda não tem versão para exportar.', 422)
+    c = claude_app.estado(slug)
+    if c['rodando'] or c['ocupado_por']:
+        raise Erro('Espere o Claude terminar antes de exportar.', 409)
+    if _render_rodando(slug):
+        raise Erro('Há um render deste projeto rodando: espere ele terminar.', 409)
+    try:
+        exportar.iniciar(slug, vinhetas=not eh_cta(slug))  # o CTA entra no meio de outros vídeos: sem abertura nem cartela
+    except exportar.Ocupado as e:
+        raise Erro(f'Já há um export rodando ({e}).', 409) from None
+    return {'ok': True}
+
+
+@rota('DELETE', r'/api/projetos/([\w-]+)/exportar')
+def _parar_exportar(h, q, slug):
+    if exportar.rodando() == slug:
+        exportar.parar()
     return {'ok': True}
 
 
@@ -302,13 +338,7 @@ def _render_rodando(slug: str) -> bool:
     pid = ler_json(PROJETOS / slug / '.cache' / 'render.json', {}) or {}
     if not pid.get('pid'):
         return False
-    try:
-        os.kill(int(pid['pid']), 0)
-        return True
-    except (ProcessLookupError, ValueError):
-        return False
-    except PermissionError:
-        return True
+    return vivo(pid['pid'])
 
 
 def _look_pedido(c: dict) -> dict:
@@ -374,12 +404,7 @@ def _aplicar_look(h, q, slug):
 
 def _remixando(slug: str) -> bool:
     pid = (ler_json(PROJETOS / slug / '.cache' / 'musica.json', {}) or {}).get('pid')
-    try:
-        return bool(pid) and os.kill(int(pid), 0) is None
-    except (ProcessLookupError, ValueError):
-        return False
-    except PermissionError:
-        return True
+    return bool(pid) and vivo(pid)
 
 
 @rota('GET', r'/api/projetos/([\w-]+)/musica/v(\d+)')
@@ -615,11 +640,11 @@ def _categoria_referencia(h, q, id_):
 
 @rota('POST', r'/api/projetos/([\w-]+)/abrir-final')
 def _abrir_final(h, q, slug):
-    """Abre no Finder a pasta dos exports do projeto (final/: só as entregas, cada uma com o .md)."""
+    """Abre no explorador de arquivos a pasta dos exports do projeto (final/: só as entregas, cada uma com o .md)."""
     alvo = PROJETOS / slug / 'final'
     if not alvo.is_dir():
         raise Erro('Este projeto ainda não tem export final.', 404)
-    subprocess.run(['open', str(alvo)], check=False)
+    abrir_pasta(alvo)
     return {'ok': True}
 
 
@@ -658,12 +683,8 @@ def pre_render_final(slug: str) -> None:
 def _em_segundo_plano(slug: str, args: list[str]) -> None:
     trava = PROJETOS / slug / '.cache' / 'exportando.json'
     pid = (ler_json(trava, {}) or {}).get('pid')
-    if pid:
-        try:
-            os.kill(pid, 0)
-            return
-        except OSError:
-            pass
+    if pid and vivo(pid):
+        return
     trava.parent.mkdir(parents=True, exist_ok=True)
     log = open(PROJETOS / slug / '.cache' / 'export-final.log', 'w')
     pr = subprocess.Popen(['uv', 'run', str(RAIZ / 'ferramentas' / 'render.py'), slug, *args], cwd=RAIZ, stdout=log,
@@ -1819,7 +1840,7 @@ def _abrir_final_carrossel(h, q, slug):
     final = _pasta_carrossel(slug) / 'final'
     if not final.is_dir():
         raise Erro('Ainda não há export (aprove o carrossel).', 404)
-    subprocess.run(['open', str(final)], check=False)
+    abrir_pasta(final)
     return {'ok': True}
 
 

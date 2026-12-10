@@ -66,7 +66,7 @@ export async function abrirCarrosseis(tela) {
     const [estado, cor] = ESTADOS[c.estado] || ESTADOS.em_revisao
     return `<div class="caixa-projeto" data-slug="${esc(c.slug)}">
       <button class="apagar-projeto" data-apagar title="Apagar o carrossel" aria-label="Apagar ${esc(c.nome)}">${ICONE.lixo}</button>
-      ${c.tem_final ? `<button class="abrir-exports" data-abrir-final title="Abrir a pasta dos exports no Finder" aria-label="Abrir os exports de ${esc(c.nome)}">${ICONE.abrir}</button>` : ''}
+      ${c.tem_final ? `<button class="abrir-exports" data-abrir-final title="Abrir a pasta dos exports" aria-label="Abrir os exports de ${esc(c.nome)}">${ICONE.abrir}</button>` : ''}
       <a class="card-projeto" href="#/c/${encodeURIComponent(c.slug)}">
         <div class="mini mini-45">${c.ultima ? quadro(c.slug, c.ultima, 0, c.preset, c.destaque) : `<div class="mini-vazio">${ICONE.balaoTexto}<span>O Claude ainda vai montar</span></div>`}
           <span class="selo ${cor}">${estado}</span></div>

@@ -123,6 +123,7 @@ class Revisao {
     })
     this.verTrabalho()
     this.verClaude()
+    this.verExport()
     if (this.blocosNovos && this.v === this.proj.ultima) this.agendarSalvar() // os blocos nascem (ou vêm da versão anterior) no arquivo desta
     this.ligar()
     this.mostrarSalvo(rev ? 'salvo' : '')
@@ -1255,7 +1256,9 @@ class Revisao {
       html = `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span>${tr.fase === 'renderizando'
         ? `Claude renderizando${onde ? ` ${onde.trim()}` : ' a versão nova'}…` : `Claude aplicando a revisão${onde}…`}</div>` + html
     }
-    $('#estado').innerHTML = html + this.htmlClaude()
+    $('#estado').innerHTML = html + this.htmlClaude() + this.htmlExport()
+    const ex = $('#estado [data-exportar]')
+    if (ex) ex.onclick = () => ({ exportar: () => this.exportarFinal(), parar: () => this.pararExport(), abrir: () => this.abrirExports() })[ex.dataset.exportar]()
     const b = $('#estado [data-claude]')
     if (b) b.onclick = () => (b.dataset.claude === 'parar' ? this.pararClaude() : this.enviarAoClaude())
   }
@@ -1304,6 +1307,58 @@ class Revisao {
       aviso(e.message, 'erro')
     }
     await this.verClaude()
+  }
+
+  // ---------- o botão "Exportar final" (ferramentas/exportar.py) ----------
+
+  htmlExport() {
+    const x = this.exp
+    if (!x) return ''
+    if (x.rodando) {
+      return `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span><span class="claude-passo">Exportando · ${esc(x.etapa || 'começando')}…</span>
+        <button class="botao pequeno" data-exportar="parar">Parar</button></div>`
+    }
+    const erro = x.erro ? `<div class="faixa-estado estado-claude-erro">${esc(x.erro)}</div>` : ''
+    const pronto = x.prontos?.length ? `<div class="faixa-estado estado-aprovado"><span class="claude-passo">${ICONE.check} Pronto: ${esc(x.prontos.join(', '))}</span>
+      <button class="botao pequeno" data-exportar="abrir">${ICONE.abrir} Abrir a pasta</button></div>` : ''
+    return `${erro}${pronto}<div class="faixa-estado estado-claude"><span class="claude-passo">Vídeo final${x.ocupado_por ? ` · exportando ${esc(x.ocupado_por)}` : ''}</span>
+      <button class="botao pequeno" data-exportar="exportar" ${x.ocupado_por ? 'disabled' : ''}>Exportar final</button></div>`
+  }
+
+  get urlExport() {
+    return `/api/projetos/${encodeURIComponent(this.slug)}/exportar`
+  }
+
+  async verExport() {
+    const x = await json(this.urlExport, null)
+    if (this.fechado || JSON.stringify(x) === JSON.stringify(this.exp ?? null)) return
+    this.exp = x
+    this.renderEstado()
+  }
+
+  async exportarFinal() {
+    const pendentes = this.claude?.pendentes
+    const ok = await confirmar({ titulo: 'Exportar o vídeo final?', texto: `Exporta a última versão, confere e coloca a abertura e a cartela. Demora alguns minutos e não usa o Claude.${pendentes ? ` Atenção: ${pendentes === 1 ? 'há 1 comentário' : `há ${pendentes} comentários`} sem aplicar.` : ''}`, ok: 'Exportar' })
+    if (!ok) return
+    try {
+      await enviar('POST', this.urlExport)
+    } catch (e) {
+      aviso(e.message, 'erro')
+    }
+    await this.verExport()
+  }
+
+  async pararExport() {
+    try {
+      await enviar('DELETE', this.urlExport)
+    } catch (e) {
+      aviso(e.message, 'erro')
+    }
+    await this.verExport()
+  }
+
+  abrirExports() {
+    enviar('POST', `/api/projetos/${encodeURIComponent(this.slug)}/abrir-final`).catch((e) => aviso(e.message, 'erro'))
   }
 
   renderResumo() {
@@ -1820,6 +1875,7 @@ class Revisao {
     if (this.fechado || document.hidden) return
     this.verTrabalho()
     this.verClaude()
+    this.verExport()
     if (this.sujo) return
     const disco = await json(this.urlRevisao, null)
     if (this.fechado || this.sujo) return

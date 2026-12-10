@@ -17,6 +17,9 @@ ser a aprovada). Quem pluga o CTA não renderiza nem abre o projeto dele: usa es
 precisa ser exportado de novo. (2026-10-19/20: o criador parou o export de 16 CTAs quando eu comecei sem combinar, e
 depois combinou este processo, porque esperar o CTA a cada encaixe "demorou demais".)
 
+O criador também exporta sozinho, pelo botão **Exportar final** do app (`ferramentas/exportar.py`: render, `conferir.py` e
+`juntar.py`, em 1080 se o projeto não disser outro). Antes de exportar pelo chat, veja se o dele já está em `final/`.
+
 ```bash
 uv run ferramentas/render.py <slug> --final
 ```
