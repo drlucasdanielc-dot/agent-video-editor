@@ -33,7 +33,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from base import BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, ler_json, pasta, renders_rodando, tamanho  # noqa: E402
+from base import BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, ler_json, pasta, recusar_pelo_app, renders_rodando, tamanho  # noqa: E402
 
 DEZOITO = RAIZ.parent / '18-harness-video-editor' / 'dados'
 STATUS = ('aplicado', 'respondido', 'nao_aplicado')
@@ -461,6 +461,7 @@ if __name__ == '__main__':
     elif x.cmd == 'historico':
         historico(x.slug)
     elif x.cmd == 'encerrar':
+        recusar_pelo_app('Encerrar o projeto')
         encerrar(x.slug, x.confirmar, x.mesmo_assim)
     else:
         clipes(x.refazer)

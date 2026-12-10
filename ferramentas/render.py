@@ -60,7 +60,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import servidor  # noqa: E402
-from base import CANAL, BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler, ler_json, pasta  # noqa: E402
+from base import CANAL, BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler, ler_json, pasta, recusar_pelo_app  # noqa: E402
 from montagem import audio, exportacao, legenda, look, render_quadros, sons  # noqa: E402
 from montagem.exportacao import dur_saida  # noqa: E402
 
@@ -1388,6 +1388,7 @@ if __name__ == '__main__':
         previa_da_saida(sys.argv[1], sys.argv[sys.argv.index('--previa-saida') + 1])
         sys.exit(0)
     if {'--final', '--saida', '--saidas'} & set(sys.argv):
+        recusar_pelo_app('Export final')
         # um export em 4K por vez na máquina (a fila): vários juntos (4 CTAs aprovados de uma vez, cada um com os seus
         # navegadores) travaram todos por falta de memória e de rede (2026-10-20)
         fila = open(PROJETOS / '.export-4k.trava', 'w')

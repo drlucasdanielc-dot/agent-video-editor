@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "WebSearch",
+      "WebFetch",
+      "Edit(./projetos/**)",
+      "Write(./projetos/**)",
+      "Bash(uv run ferramentas/banco.py *)",
+      "Bash(uv run ferramentas/calibragem.py *)",
+      "Bash(uv run ferramentas/captura.py *)",
+      "Bash(uv run ferramentas/carrossel.py *)",
+      "Bash(uv run ferramentas/cenas.py *)",
+      "Bash(uv run ferramentas/codigo.py *)",
+      "Bash(uv run ferramentas/colagem.py *)",
+      "Bash(uv run ferramentas/conferir.py *)",
+      "Bash(uv run ferramentas/cortes.py *)",
+      "Bash(uv run ferramentas/direcao.py *)",
+      "Bash(uv run ferramentas/efeitos.py *)",
+      "Bash(uv run ferramentas/efeitos14.py *)",
+      "Bash(uv run ferramentas/encaixar.py *)",
+      "Bash(uv run ferramentas/enquadramento.py *)",
+      "Bash(uv run ferramentas/folha.py *)",
+      "Bash(uv run ferramentas/gemini.py *)",
+      "Bash(uv run ferramentas/gravar.py *)",
+      "Bash(uv run ferramentas/inserts.py *)",
+      "Bash(uv run ferramentas/preparar.py *)",
+      "Bash(uv run ferramentas/preset_tira.py *)",
+      "Bash(uv run ferramentas/presets.py *)",
+      "Bash(uv run ferramentas/recorte.py *)",
+      "Bash(uv run ferramentas/render.py *)",
+      "Bash(uv run ferramentas/revisao.py *)",
+      "Bash(uv run ferramentas/rosto.py *)",
+      "Bash(uv run ferramentas/transcricao.py *)",
+      "Bash(uv run ferramentas/transicoes.py *)",
+      "Bash(uv run ferramentas/tratar.py *)",
+      "Bash(uv run ferramentas/voz.py *)",
+      "Bash(uv run ferramentas/voz_limpa.py *)",
+      "Bash(ffmpeg *)",
+      "Bash(ffprobe *)"
+    ],
+    "deny": [
+      "Bash(git *)",
+      "PowerShell",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./projetos/*/midia/**)",
+      "Write(./projetos/*/midia/**)"
+    ]
+  }
+}

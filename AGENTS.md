@@ -56,6 +56,9 @@ uv run ferramentas/render.py <slug> --final
 uv run ferramentas/render.py previas-motions
 ```
 
+Na tela de revisão, o botão **Enviar para o Claude** aplica os comentários pendentes numa sessão nova, sem passar pelo
+chat (um envio por vez; sem export final nem commit). Testes: `uv run ferramentas/teste_claude_app.py`.
+
 ## Presets de motion disponíveis
 
 Cada preset em `biblioteca/motions/presets/` é um efeito visual animado (HTML + GSAP, canvas 1080×1920 transparente).

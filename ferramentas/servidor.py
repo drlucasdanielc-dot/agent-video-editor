@@ -72,6 +72,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
+import claude_app  # noqa: E402
 from base import (ANIMACOES, APRENDIZADOS, BIBLIOTECA, CATEGORIA_PADRAO, EXEMPLOS, PROJETOS, RAIZ, apagar_de_vez, gravar_json, ler_json, listar_lixeira, migrar_lixeiras_antigas,  # noqa: E402
                   para_lixeira, preparar_biblioteca, renders_rodando, tamanho, renomear_tags, restaurar_da_lixeira, tag_limpa, tags_limpas)
 
@@ -226,6 +227,38 @@ def _revisao(h, q, slug, v):  # o app grava a revisão inteira
     gravar_json(destino, rev)
     if rev.get('aprovado') and not antes.get('aprovado'):  # o Aprovar da revisão: o mesmo que pelo card
         exportar_cta(slug) if eh_cta(slug) else pre_render_final(slug)
+    return {'ok': True}
+
+
+def _projeto_do_claude(slug: str) -> None:
+    if slug.startswith(('_', '.')) or not (claude_app.PROJETOS / slug).is_dir():
+        raise Erro('Projeto não encontrado', 404)
+
+
+@rota('GET', r'/api/projetos/([\w-]+)/claude')
+def _estado_claude(h, q, slug):
+    _projeto_do_claude(slug)
+    return claude_app.estado(slug)
+
+
+@rota('POST', r'/api/projetos/([\w-]+)/claude')
+def _enviar_ao_claude(h, q, slug):
+    _projeto_do_claude(slug)
+    if not claude_app.pendentes(slug):
+        raise Erro('Não há comentários pendentes.', 422)
+    try:
+        claude_app.iniciar(slug)
+    except claude_app.Ocupado as e:
+        raise Erro(f'O Claude já está trabalhando em {e}.', 409) from None
+    except claude_app.SemClaude as e:
+        raise Erro(str(e), 503) from None
+    return {'ok': True}
+
+
+@rota('DELETE', r'/api/projetos/([\w-]+)/claude')
+def _parar_claude(h, q, slug):
+    if claude_app.estado(slug)['rodando']:  # só o envio deste projeto
+        claude_app.parar()
     return {'ok': True}
 
 
@@ -1888,13 +1921,27 @@ class Handler(SimpleHTTPRequestHandler):
             return self._range()
         super().do_GET()
 
+    def _gravacao_de_fora(self) -> bool:
+        """Toda gravação precisa vir do próprio app: os comentários viram instrução para o Claude."""
+        if claude_app.do_app(self.headers, self.server.server_address[1]):
+            return False
+        self.rfile.read(int(self.headers.get('Content-Length', 0)))
+        self._json({'erro': 'Pedido recusado: não veio do app.'}, 403)
+        return True
+
     def do_PUT(self):
+        if self._gravacao_de_fora():
+            return
         self._api('PUT') or self._json({'erro': 'rota inválida'}, 404)
 
     def do_POST(self):
+        if self._gravacao_de_fora():
+            return
         self._api('POST') or self._json({'erro': 'rota inválida'}, 404)
 
     def do_DELETE(self):
+        if self._gravacao_de_fora():
+            return
         self._api('DELETE') or self._json({'erro': 'rota inválida'}, 404)
 
     def _range(self):

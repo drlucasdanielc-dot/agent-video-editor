@@ -197,6 +197,12 @@ def pasta(slug: str) -> Path:
     return p
 
 
+def recusar_pelo_app(o_que: str) -> None:
+    """A sessão aberta pelo botão "Enviar para o Claude" não tem quem aprove: export final e afins ficam para o chat."""
+    if os.environ.get('EDITOR_PELO_APP'):
+        raise SystemExit(f'{o_que}: só pelo chat, não pelo botão do app.')
+
+
 def ler_json(caminho: Path, padrao=None):
     caminho = Path(caminho)
     if not caminho.exists():

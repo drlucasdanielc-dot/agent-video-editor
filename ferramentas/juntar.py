@@ -22,7 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from base import BIBLIOTECA, pasta
+from base import BIBLIOTECA, pasta, recusar_pelo_app
 
 MARCA = {'abertura': BIBLIOTECA / 'marca' / 'abertura-sol-nascendo.mp4',
          'cartela': BIBLIOTECA / 'marca' / 'cartela-assinatura-calma.mp4'}
@@ -85,4 +85,5 @@ def main() -> None:
 
 
 if __name__ == '__main__':
+    recusar_pelo_app('Juntar o vídeo final')
     main()

@@ -32,7 +32,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from base import BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler_json  # noqa: E402
+from base import BIBLIOTECA, PROJETOS, RAIZ, ffmpeg, gravar_json, inspecionar, ler_json, recusar_pelo_app  # noqa: E402
 
 CARROSSEIS = RAIZ / 'carrosseis'
 W, H = 1080, 1350
@@ -540,6 +540,7 @@ def main() -> None:
             responder(x.slug, int(x.versao.lstrip('v')), x.id, x.status, x.resposta)
             print('ok')
         elif x.cmd == 'exportar':
+            recusar_pelo_app('Exportar o carrossel')
             print(exportar(x.slug))
     except ValueError as e:
         raise SystemExit(str(e)) from e

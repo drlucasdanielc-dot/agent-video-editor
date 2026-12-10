@@ -644,6 +644,9 @@ article h3, a h3 { margin-top: 12px; font-size: 15px; font-weight: 600; letter-s
 .girando { flex: none; display: inline-block; width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: girar 0.8s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 .estado-trabalhando { background: rgba(157, 180, 255, 0.1); color: var(--color-blue-light); }
+/* o botão "Enviar para o Claude": o texto à esquerda (cortado se for longo) e o botão à direita */
+.claude-passo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estado-claude-erro { background: rgba(196, 80, 47, 0.1); color: var(--color-error); }
 /* o check de finalizar: aparece no canto do bloco com o mouse em cima */
 .bloco-check { position: absolute; top: 50%; right: 3px; display: grid; place-items: center; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
   background: var(--color-sage); color: var(--color-ink); opacity: 0; transition: opacity 0.12s, transform 0.12s; }

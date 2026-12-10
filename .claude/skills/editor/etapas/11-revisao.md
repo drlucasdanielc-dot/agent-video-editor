@@ -6,6 +6,10 @@ comentários **pendentes** (ainda sem a sua resposta) de qualquer versão: ele c
 sempre é a última (revisa um bloco na v7 enquanto outro já foi refeito na v8). O `ler` sem a versão mostra todos, e
 todos entram na versão nova (os comentários estão presos às palavras, que valem em qualquer versão).
 
+O aviso também chega pelo botão **Enviar para o Claude** do app (`ferramentas/claude_app.py`): uma sessão sem ninguém
+para aprovar nada, com as permissões de `claude_app_permissoes.json`. Nela, o que for recusado vira resposta
+`nao_aplicado` com o motivo; export final e commit não se fazem.
+
 ## Rodar
 
 ```bash

@@ -122,6 +122,7 @@ class Revisao {
       if (this.blocoSel && !this.editor) this.renderLista()
     })
     this.verTrabalho()
+    this.verClaude()
     if (this.blocosNovos && this.v === this.proj.ultima) this.agendarSalvar() // os blocos nascem (ou vêm da versão anterior) no arquivo desta
     this.ligar()
     this.mostrarSalvo(rev ? 'salvo' : '')
@@ -1254,7 +1255,55 @@ class Revisao {
       html = `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span>${tr.fase === 'renderizando'
         ? `Claude renderizando${onde ? ` ${onde.trim()}` : ' a versão nova'}…` : `Claude aplicando a revisão${onde}…`}</div>` + html
     }
-    $('#estado').innerHTML = html
+    $('#estado').innerHTML = html + this.htmlClaude()
+    const b = $('#estado [data-claude]')
+    if (b) b.onclick = () => (b.dataset.claude === 'parar' ? this.pararClaude() : this.enviarAoClaude())
+  }
+
+  // ---------- o botão "Enviar para o Claude" (ferramentas/claude_app.py) ----------
+
+  htmlClaude() {
+    const c = this.claude
+    if (!c) return ''
+    if (c.rodando) {
+      return `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span><span class="claude-passo">${esc(c.passo || 'Claude abrindo a sessão…')}</span>
+        <button class="botao pequeno" data-claude="parar">Parar</button></div>`
+    }
+    const erro = c.erro ? `<div class="faixa-estado estado-claude-erro">${esc(c.erro)}</div>` : ''
+    if (!c.pendentes) return erro
+    return `${erro}<div class="faixa-estado estado-claude"><span class="claude-passo">${c.pendentes} ${c.pendentes === 1 ? 'comentário pendente' : 'comentários pendentes'}${c.ocupado_por ? ` · o Claude está em ${esc(c.ocupado_por)}` : ''}</span>
+      <button class="botao pequeno botao-coral" data-claude="enviar" ${c.ocupado_por ? 'disabled' : ''}>Enviar para o Claude</button></div>`
+  }
+
+  get urlClaude() {
+    return `/api/projetos/${encodeURIComponent(this.slug)}/claude`
+  }
+
+  async verClaude() {
+    const c = await json(this.urlClaude, null)
+    if (this.fechado || JSON.stringify(c) === JSON.stringify(this.claude ?? null)) return
+    this.claude = c
+    this.renderEstado()
+  }
+
+  async enviarAoClaude() {
+    if (this.editor) this.salvarEditor()
+    await this.salvar() // o Claude lê do arquivo: o último comentário tem que estar nele
+    try {
+      await enviar('POST', this.urlClaude)
+    } catch (e) {
+      aviso(e.message, 'erro')
+    }
+    await this.verClaude()
+  }
+
+  async pararClaude() {
+    try {
+      await enviar('DELETE', this.urlClaude)
+    } catch (e) {
+      aviso(e.message, 'erro')
+    }
+    await this.verClaude()
   }
 
   renderResumo() {
@@ -1770,6 +1819,7 @@ class Revisao {
   async verDisco() {
     if (this.fechado || document.hidden) return
     this.verTrabalho()
+    this.verClaude()
     if (this.sujo) return
     const disco = await json(this.urlRevisao, null)
     if (this.fechado || this.sujo) return
