@@ -80,6 +80,25 @@ vídeo falado, a menos que a fala peça outra coisa.
 - Antes de gerar imagens: diga quantas, quando entram e o custo, e espere o sim. Se ele quiser ver o formato antes,
   telas de espera no lugar.
 
+## Série "O que a evidência diz" (aprovado no `siso-sem-sintomas`, 2026-12-09, depois de 8 rodadas)
+
+- **Abre apresentando a série e o episódio** (a fala inteira, antes do gancho) e **fecha com o tchau**. No nome da
+  série, a tela escurece com as palavras rabiscadas bem grandes (`efeitos14`, `palavras-rabiscadas`, `escala` 1.6);
+  o desenho acima da cabeça é livro ou dente, **nunca coroa**. A frase final de impacto ("mesmo sem doer, viu?") ganha
+  destaque.
+- **Planos mesclados** (ele inteiro, tela cheia, tela dividida), nunca só dividida. A dividida é meio a meio, **sem
+  moldura e sem zoom nele** (`ator: {zoom: 0.625, entrada: "desce"}`), com ele descendo para a metade de baixo.
+- **Dados** pelo preset `evidencia-dados`. Do artigo, a página dele no PubMed. Número falado errado não vai para a
+  tela. Animação anatômica: o motor do site (`motions/modelos-opus`).
+- **Som**: todo elemento que aparece soa, **alto** (`audio.niveis.presets` 14), porque ainda entra música. O começo
+  nunca fica só com a voz. Barra e contagem têm som que **começa e termina junto** com elas
+  (`display-digits-curto`). O papel do rabiscado, baixo (ganho 0.2).
+- **Imagem**: `tratar.py --luz 0.6` mais `look.cor` {gama 0.9, saturacao 1.22, temperatura 5600, mistura 0.6}. Só a luz
+  deixa a pele branca demais ("estou parecendo o Crepúsculo"). **Todo trecho acrescentado passa pelo tratamento**
+  (rode o `tratar.py` de novo: só os novos são processados).
+- **Cortes**: nunca no meio de palavra ou de frase. Ouça cada emenda: a transcrição pode perder o fim de uma frase.
+  Emenda de duas tomadas com pulo de posição: cubra com tela cheia.
+
 ## Texto na tela
 
 - **Legenda `destaque`**: caixa alta, até 3 palavras, a falada em verde, grande e encorpada, a ~78% da altura. Escreva
@@ -136,7 +155,7 @@ nunca mude a fala.
 
 ## Ainda em aberto
 
-Cor mais quente (a do publicado), trilha.
+Trilha.
 
 ## Como fazer
 
