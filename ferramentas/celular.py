@@ -1,8 +1,10 @@
 """O botão "Celular" do app: abre, por um tempo, uma página só com os vídeos prontos (`projetos/*/final/*.mp4`) e as
-legendas (`projetos/*/legenda.md`) para baixar no celular pelo wifi de casa.
+legendas (`projetos/*/legenda.md`) para baixar no celular pelo wifi de casa, e uma caixa para enviar o bruto gravado no
+celular: o vídeo só cai em `projetos/.entrada/` (nada é preparado nem gasta crédito: quem cria o vídeo é o app, no computador).
 
-É um servidor à parte, que nunca é o do app (o app não sai do computador): só lê esses arquivos, só responde a GET, só
-no endereço do wifi (nunca em todas as interfaces) e só com um endereço secreto novo a cada vez ligado
+É um servidor à parte, que nunca é o do app (o app não sai do computador): só lê esses arquivos, só escreve na caixa de
+entrada (PUT, um vídeo por vez, até `MAX` bytes e `MAX_ARQUIVOS` arquivos), só no endereço do wifi (nunca em todas as
+interfaces) e só com um endereço secreto novo a cada vez ligado
 (`http://<ip>:<porta>/<segredo>/`, 128 bits). Desliga sozinho em `MINUTOS` ou pelo botão. Sem HTTPS: vale numa rede
 de confiança (o wifi de casa), por isso recusa IP que não seja de rede privada.
 """
@@ -21,6 +23,9 @@ from base import PROJETOS
 
 PORTA = 8720
 MINUTOS = 30
+MAX = 4 << 30
+MAX_ARQUIVOS = 10
+EXTENSOES = ('.mp4', '.mov', '.m4v', '.webm')
 
 _trava = threading.RLock()
 _atual: dict | None = None  # {'srv', 'token', 'ip', 'fim', 'relogio'}
@@ -71,6 +76,36 @@ def _arquivo(slug: str, nome: str) -> Path | None:
     return arq
 
 
+def entrada() -> Path:
+    return PROJETOS / '.entrada'
+
+
+def entrada_listar() -> list[dict]:
+    pasta = entrada()
+    if not pasta.is_dir():
+        return []
+    achados = [{'nome': a.name, 'tam': a.stat().st_size, 'quando': a.stat().st_mtime}
+               for a in pasta.iterdir() if a.is_file() and a.suffix.lower() in EXTENSOES]
+    return sorted(achados, key=lambda v: -v['quando'])
+
+
+def entrada_arquivo(nome: str) -> Path | None:
+    """Um vídeo da caixa de entrada, só se for de fato um arquivo direto dela."""
+    if not nome or '/' in nome or '\\' in nome or nome.startswith('.') or Path(nome).suffix.lower() not in EXTENSOES:
+        return None
+    arq = entrada() / nome
+    return arq if arq.is_file() and not arq.is_symlink() else None
+
+
+def _nome_seguro(bruto: str) -> str | None:
+    base = Path(unquote(bruto).replace('\\', '/')).name.strip()
+    ext = Path(base).suffix.lower()
+    if ext not in EXTENSOES:
+        return None
+    resto = ''.join(c if c.isalnum() or c in ' ._-()' else '-' for c in Path(base).stem).strip(' .-')[:80] or 'video'
+    return resto + ext
+
+
 def _mb(n: int) -> str:
     return f'{n / 1e6:.0f} MB'
 
@@ -87,8 +122,12 @@ def _pagina_inicial(token: str) -> str:
     itens = ''.join(
         f'<a href="/{token}/v/{quote(v["slug"])}/{quote(v["nome"])}" download>{html.escape(v["nome"])}<small>{html.escape(v["slug"])} · {_mb(v["tam"])}</small></a>'
         for v in vs) or '<p>Nenhum vídeo exportado ainda.</p>'
+    enviar = ('<h2>Enviar vídeo para o computador</h2><input type="file" id="f" accept="video/*" style="margin:8px 0"><p id="s"></p>'
+              '<script>f.onchange=()=>{const a=f.files[0];if(!a)return;const x=new XMLHttpRequest();x.open("PUT","enviar");x.setRequestHeader("X-Nome",encodeURIComponent(a.name));'
+              'x.upload.onprogress=e=>s.textContent="Enviando "+Math.round(e.loaded/e.total*100)+"%";x.onload=()=>s.textContent=x.status<300?"Enviado! Agora crie o vídeo no app, no computador.":"Erro: "+x.responseText;'
+              'x.onerror=()=>s.textContent="O envio parou. Tente de novo.";x.send(a)}</script>')
     legs = ''.join(f'<a href="/{token}/l/{quote(s)}">Legenda · {html.escape(s)}</a>' for s in _legendas())
-    return PAGINA.replace('{corpo}', f'<h1>Vídeos prontos</h1>{itens}' + (f'<h2>Legendas do post</h2>{legs}' if legs else ''))
+    return PAGINA.replace('{corpo}', f'<h1>Vídeos prontos</h1>{itens}' + (f'<h2>Legendas do post</h2>{legs}' if legs else '') + enviar)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -137,6 +176,47 @@ class _Handler(BaseHTTPRequestHandler):
             if arq:
                 return self._enviar_arquivo(arq)
         return self._fim(404, b'Nao encontrado')
+
+    def do_PUT(self):
+        with _trava:
+            atual = _atual
+        partes = self.path.split('?', 1)[0].split('/')
+        if not atual or partes[1:2] == [''] or len(partes) != 3 or partes[2] != 'enviar' or not hmac.compare_digest(partes[1].encode(), atual['token'].encode()):
+            return self._fim(404, b'Nao encontrado')
+        nome = _nome_seguro(self.headers.get('X-Nome') or '')
+        try:
+            resta = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            resta = 0
+        if not nome:
+            return self._fim(422, 'Escolha um vídeo (mp4, mov, m4v ou webm).'.encode())
+        if not 0 < resta <= MAX:
+            return self._fim(413, 'O arquivo está vazio ou passou de 4 GB.'.encode())
+        pasta = entrada()
+        pasta.mkdir(parents=True, exist_ok=True)
+        if len(entrada_listar()) >= MAX_ARQUIVOS:
+            return self._fim(409, 'A caixa de entrada está cheia: crie ou descarte vídeos no app.'.encode())
+        destino, n = pasta / nome, 1
+        while destino.exists():
+            n += 1
+            destino = pasta / f'{Path(nome).stem} ({n}){Path(nome).suffix}'
+        parte = destino.with_name(destino.name + '.parte')
+        try:
+            with open(parte, 'wb') as f:
+                while resta > 0:
+                    bloco = self.rfile.read(min(1 << 20, resta))
+                    if not bloco:
+                        break
+                    f.write(bloco)
+                    resta -= len(bloco)
+            if resta:
+                raise OSError('envio incompleto')
+            parte.replace(destino)
+        except OSError:
+            parte.unlink(missing_ok=True)
+            self.close_connection = True
+            return
+        self._fim(200, b'ok')
 
     def _enviar_arquivo(self, arq: Path):
         try:

@@ -14,6 +14,7 @@ export function ligarNovoVideo(tela, aoTerminar) {
   tela.querySelector('.corpo-projetos').before(caixa)
   let antes = '', ids = null
 
+  let entrada = []
   const html = (lista) => {
     const subindo = enviando ? `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span><span class="claude-passo">Enviando “${esc(enviando.nome)}” · ${enviando.pct}% (não feche o app)</span></div>` : ''
     const cards = lista.filter((n) => !(enviando && n.slug === enviando.slug)).map((n) => n.rodando
@@ -21,12 +22,15 @@ export function ligarNovoVideo(tela, aoTerminar) {
           <button class="botao pequeno" data-novo="parar">Parar</button></div>`
       : `<div class="faixa-estado estado-claude-erro" data-slug="${esc(n.slug)}"><span class="claude-passo" title="${esc(n.erro || '')}">“${esc(n.nome)}” parado${n.erro ? `: ${esc(n.erro)}` : ''}</span>
           <button class="botao pequeno" data-novo="tentar">Tentar de novo</button><button class="botao pequeno" data-novo="descartar">Descartar</button></div>`)
-    return `<button class="botao botao-coral" data-novo="criar" ${enviando || lista.some((n) => n.rodando) ? 'disabled' : ''}>${ICONE.mais || '+'} Novo vídeo</button><button class="botao" data-celular title="Baixar os vídeos prontos no celular, pelo wifi">Celular</button>${subindo}${cards.join('')}`
+    const doCelular = entrada.map((a) => `<div class="faixa-estado estado-claude" data-arquivo="${esc(a.nome)}"><span class="claude-passo" title="${esc(a.nome)}">Do celular: ${esc(a.nome)} · ${Math.round(a.tam / 1e6)} MB</span>
+          <button class="botao pequeno botao-coral" data-novo="usar" ${lista.some((n) => n.rodando) ? 'disabled' : ''}>Criar vídeo</button><button class="botao pequeno" data-novo="tirar">Descartar</button></div>`).join('')
+    return `<button class="botao botao-coral" data-novo="criar" ${enviando || lista.some((n) => n.rodando) ? 'disabled' : ''}>${ICONE.mais || '+'} Novo vídeo</button><button class="botao" data-celular title="Baixar os vídeos prontos no celular, pelo wifi">Celular</button>${subindo}${doCelular}${cards.join('')}`
   }
 
   const ver = async () => {
     const lista = await json('/api/novos', null)
     if (!tela.isConnected || !lista) return
+    entrada = (await json('/api/entrada', null)) || []
     const agora = new Set(lista.map((n) => n.slug))
     if (ids && [...ids].some((s) => !agora.has(s))) await aoTerminar() // um pedido virou projeto (ou foi descartado)
     ids = agora
@@ -39,10 +43,16 @@ export function ligarNovoVideo(tela, aoTerminar) {
     const b = e.target.closest('[data-novo]')
     if (!b) return
     const slug = b.closest('[data-slug]')?.dataset.slug
+    const arquivoCelular = b.closest('[data-arquivo]')?.dataset.arquivo
     try {
       if (b.dataset.novo === 'criar') {
         const pedido = await formulario()
         if (pedido) await subir(pedido, ver)
+      } else if (b.dataset.novo === 'usar') {
+        const pedido = await formulario(arquivoCelular)
+        if (pedido) await enviar('POST', '/api/entrada/usar', { arquivo: arquivoCelular, nome: pedido.nome, briefing: pedido.briefing })
+      } else if (b.dataset.novo === 'tirar') {
+        if (await confirmar({ titulo: 'Descartar este vídeo do celular?', texto: 'Ele sai da caixa de entrada do computador (o original continua no celular).', ok: 'Descartar', perigo: true })) await enviar('POST', '/api/entrada/descartar', { arquivo: arquivoCelular })
       } else if (b.dataset.novo === 'descartar') {
         if (await confirmar({ titulo: 'Descartar este vídeo?', texto: 'O que já foi preparado vai para a Lixeira.', ok: 'Descartar', perigo: true })) await enviar('DELETE', `/api/novos/${slug}`)
       } else {
@@ -78,15 +88,15 @@ function conferirResolucao(arquivo, alvo) {
   v.src = URL.createObjectURL(arquivo)
 }
 
-function formulario() {
+function formulario(fixo = null) {
   return new Promise((resolve) => {
     const fundo = document.createElement('div')
     fundo.className = 'modal-fundo'
     fundo.innerHTML = `<form class="modal" role="dialog" aria-modal="true">
       <button type="button" class="modal-fechar" data-fechar aria-label="Fechar" title="Fechar">${ICONE.fechar}</button>
       <h2>Novo vídeo</h2><p>O Claude edita a v1 sozinho. Gasta bem mais crédito que aplicar comentários.</p>
-      <label class="modal-campo"><span>Vídeo bruto (escolha ou arraste)</span><input type="file" name="arquivo" accept=".mp4,.mov,.m4v,.webm" required></label>
-      <p class="alerta-resolucao" role="alert"></p>
+      ${fixo ? `<p>Vídeo do celular: <b>${esc(fixo)}</b></p>` : `<label class="modal-campo"><span>Vídeo bruto (escolha ou arraste)</span><input type="file" name="arquivo" accept=".mp4,.mov,.m4v,.webm" required></label>
+      <p class="alerta-resolucao" role="alert"></p>`}
       <label class="modal-campo"><span>Nome curto</span><input name="nome" maxlength="60" placeholder="Siso incluso" required></label>
       <label class="modal-campo"><span>Briefing (opcional)</span><textarea name="briefing" rows="3" placeholder="O que destacar, o que evitar…"></textarea></label>
       <div class="modal-acoes"><button type="button" class="botao" data-fechar>Cancelar</button><button class="botao botao-coral">Criar</button></div></form>`
@@ -103,18 +113,18 @@ function formulario() {
     })
     fundo.addEventListener('drop', (e) => {
       e.preventDefault()
-      if (e.dataTransfer.files.length) {
+      if (e.dataTransfer.files.length && form.elements.arquivo) {
         form.elements.arquivo.files = e.dataTransfer.files
         conferir()
       }
     })
     const form = fundo.querySelector('form')
-    const conferir = () => conferirResolucao(form.elements.arquivo.files[0], form.querySelector('.alerta-resolucao'))
-    form.elements.arquivo.addEventListener('change', conferir)
+    const conferir = () => form.elements.arquivo && conferirResolucao(form.elements.arquivo.files[0], form.querySelector('.alerta-resolucao'))
+    form.elements.arquivo?.addEventListener('change', conferir)
     form.addEventListener('submit', (e) => {
       e.preventDefault()
       const f = form.elements
-      fechar({ arquivo: f.arquivo.files[0], nome: f.nome.value.trim(), briefing: f.briefing.value.trim() })
+      fechar({ arquivo: f.arquivo?.files[0], fixo, nome: f.nome.value.trim(), briefing: f.briefing.value.trim() })
     })
     document.addEventListener('keydown', tecla, true)
     document.body.append(fundo)

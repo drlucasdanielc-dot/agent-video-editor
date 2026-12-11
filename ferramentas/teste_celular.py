@@ -88,9 +88,65 @@ class Celular(unittest.TestCase):
         self.assertIn('Legenda pronta', corpo.decode())
         self.assertNotIn('segredo interno', corpo.decode())
 
-    def test_so_aceita_get(self):
-        for m in ('POST', 'PUT', 'DELETE', 'HEAD'):
+    def test_so_aceita_get_e_o_put_do_envio(self):
+        for m in ('POST', 'DELETE', 'HEAD'):
             self.assertEqual(self.pega(f'/{self.token}/', m)[0], 501, m)
+        self.assertEqual(self.pega(f'/{self.token}/', 'PUT')[0], 404)
+
+    def envia(self, caminho, corpo, nome='gravado.mp4', extra=None):
+        c = http.client.HTTPConnection('127.0.0.1', self.porta, timeout=5)
+        h = {'X-Nome': nome, **(extra or {})}
+        c.request('PUT', caminho, body=corpo, headers=h)
+        r = c.getresponse()
+        r.read()
+        c.close()
+        return r.status
+
+    def test_recebe_o_bruto_na_caixa_de_entrada(self):
+        self.assertEqual(self.envia(f'/{self.token}/enviar', b'v' * 5000), 200)
+        self.assertEqual([a['nome'] for a in celular.entrada_listar()], ['gravado.mp4'])
+        self.assertEqual((self.raiz / '.entrada' / 'gravado.mp4').read_bytes(), b'v' * 5000)
+        self.assertEqual(self.envia(f'/{self.token}/enviar', b'w'), 200)  # mesmo nome: não sobrescreve
+        self.assertEqual(sorted(a['nome'] for a in celular.entrada_listar()), ['gravado (2).mp4', 'gravado.mp4'])
+
+    def test_envio_sem_segredo_ou_com_nome_ruim(self):
+        self.assertEqual(self.envia('/errado/enviar', b'x'), 404)
+        self.assertEqual(self.envia(f'/{self.token}/enviar', b'x', nome='virus.exe'), 422)
+        self.assertEqual(self.envia(f'/{self.token}/enviar', b'x', nome='sem-extensao'), 422)
+        self.assertEqual(self.envia(f'/{self.token}/outro', b'x'), 404)
+        self.assertEqual(celular.entrada_listar(), [])
+
+    def test_o_nome_nao_foge_da_caixa(self):
+        for nome in ('..%2F..%2Ffora.mp4', '..\\..\\fora.mp4', '%2Fetc%2Fpasswd.mp4', 'a%2F..%2F..%2Fz.mp4'):
+            self.assertEqual(self.envia(f'/{self.token}/enviar', b'x', nome=nome), 200, nome)
+        self.assertFalse((self.raiz.parent / 'fora.mp4').exists())
+        self.assertFalse((self.raiz / 'fora.mp4').exists())
+        self.assertTrue(all(p.parent == self.raiz / '.entrada' for p in (self.raiz / '.entrada').iterdir()))
+        for fora in ('..%2Fsegredo.txt', '../segredo.txt', '.hidden.mp4', 'a/b.mp4'):
+            self.assertIsNone(celular.entrada_arquivo(fora))
+
+    def test_limites_de_tamanho_e_de_quantidade(self):
+        with mock.patch.object(celular, 'MAX', 100):
+            self.assertEqual(self.envia(f'/{self.token}/enviar', b'x' * 101), 413)
+        with mock.patch.object(celular, 'MAX_ARQUIVOS', 2):
+            self.assertEqual(self.envia(f'/{self.token}/enviar', b'1', nome='a.mp4'), 200)
+            self.assertEqual(self.envia(f'/{self.token}/enviar', b'1', nome='b.mp4'), 200)
+            self.assertEqual(self.envia(f'/{self.token}/enviar', b'1', nome='c.mp4'), 409)
+
+    def test_envio_cortado_no_meio_nao_deixa_arquivo(self):
+        c = http.client.HTTPConnection('127.0.0.1', self.porta, timeout=5)
+        c.putrequest('PUT', f'/{self.token}/enviar')
+        c.putheader('X-Nome', 'cortado.mp4')
+        c.putheader('Content-Length', '5000')
+        c.endheaders()
+        c.send(b'x' * 100)
+        c.close()
+        time.sleep(1)
+        self.assertEqual(celular.entrada_listar(), [])
+        self.assertEqual(list((self.raiz / '.entrada').glob('*')) if (self.raiz / '.entrada').exists() else [], [])
+
+    def test_a_pagina_tem_o_envio(self):
+        self.assertIn('enviar', self.pega(f'/{self.token}/')[2].decode())
 
     def test_desligar_fecha_a_porta(self):
         celular.desligar()

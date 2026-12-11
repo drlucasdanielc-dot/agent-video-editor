@@ -67,7 +67,7 @@ sem motion novo nem script sob medida, sem export final). O pedido fica em `proj
 Testes: `uv run ferramentas/teste_novo_video.py`.
 
 O botão **Celular** (Projetos) abre por 30 min uma página só com os vídeos prontos (`final/*.mp4`) e as legendas, para baixar no
-celular pelo wifi de casa (QR code). Servidor à parte, só leitura, só no IP da rede privada, com endereço secreto novo a cada
+celular pelo wifi de casa (QR code), e recebe o bruto gravado no celular em `projetos/.entrada/` (card "Do celular" na tela de Projetos: só vira vídeo quando o criador clica em Criar vídeo, no computador). Servidor à parte: só lê os exports e legendas, só escreve na caixa de entrada, só no IP da rede privada, com endereço secreto novo a cada
 vez, sem HTTPS; o app em si continua só em 127.0.0.1. `ferramentas/celular.py`, testes em `uv run ferramentas/teste_celular.py`.
 
 O botão **Legenda do post** (tela de revisão) abre uma sessão que lê a fala e escreve `projetos/<slug>/legenda.md` com as skills

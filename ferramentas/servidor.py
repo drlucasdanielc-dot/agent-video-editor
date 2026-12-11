@@ -392,6 +392,36 @@ def _novo(h, q):
         raise Erro(str(e), 422) from None
 
 
+@rota('GET', '/api/entrada')
+def _entrada(h, q):
+    """Os brutos que o celular mandou (ferramentas/celular.py): esperam o criador decidir, aqui, se viram um vídeo."""
+    return celular.entrada_listar()
+
+
+@rota('POST', '/api/entrada/usar')
+def _entrada_usar(h, q):
+    c = h.corpo()
+    arq = celular.entrada_arquivo(str(c.get('arquivo') or ''))
+    if not arq:
+        raise Erro('Esse vídeo não está mais na caixa de entrada.', 404)
+    _livre()
+    try:
+        slug = novo_video.criar(c.get('nome') or '', c.get('briefing') or '', arq.name)
+    except ValueError as e:
+        raise Erro(str(e), 422) from None
+    shutil.move(str(arq), str(novo_video.video(slug)))
+    _pedido(novo_video.iniciar, slug)
+    return {'slug': slug}
+
+
+@rota('POST', '/api/entrada/descartar')
+def _entrada_descartar(h, q):
+    arq = celular.entrada_arquivo(str(h.corpo().get('arquivo') or ''))
+    if arq:
+        arq.unlink()
+    return {'ok': True}
+
+
 @rota('POST', r'/api/novos/([\w-]+)/video')
 def _video_novo(h, q, slug):
     """O bruto cru no corpo, gravado à parte e só renomeado se chegou inteiro; aí o trabalho começa."""

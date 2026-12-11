@@ -14,7 +14,7 @@ export async function abrirCelular() {
   fundo.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <button type="button" class="modal-fechar" data-fechar aria-label="Fechar" title="Fechar">${ICONE.fechar}</button>
     <h2>Vídeos no celular</h2>
-    <p>Com o celular no <b>mesmo wifi</b> deste computador, aponte a câmera para o código ou digite o endereço. Lá estão os vídeos prontos (os do Exportar final) e as legendas.</p>
+    <p>Com o celular no <b>mesmo wifi</b> deste computador, aponte a câmera para o código ou digite o endereço. Lá estão os vídeos prontos (os do Exportar final), as legendas e o botão para enviar um vídeo gravado no celular (ele chega aqui no app, e só vira vídeo quando você mandar criar).</p>
     <div class="celular-qr">${c.qr || ''}</div>
     <p class="celular-url"><code>${esc(c.url)}</code></p>
     <p class="celular-aviso">Desliga sozinho em ${min} min. O endereço é secreto: não mande para ninguém. Na primeira vez, o Windows pode perguntar se libera a rede: escolha “Redes privadas”.</p>
