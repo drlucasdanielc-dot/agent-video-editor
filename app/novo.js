@@ -1,5 +1,6 @@
 // O botão "Novo vídeo" e os cards "Criando…" da página de projetos (ferramentas/novo_video.py).
 import { ICONE, aviso, confirmar, enviar, esc, json } from './comum.js'
+import { abrirCelular } from './celular.js'
 
 const FASES = { preparando: 'Preparando', editando: 'Editando' }
 let enviando = null // {nome, pct}: o envio do arquivo é deste navegador e continua se ele trocar de página
@@ -20,7 +21,7 @@ export function ligarNovoVideo(tela, aoTerminar) {
           <button class="botao pequeno" data-novo="parar">Parar</button></div>`
       : `<div class="faixa-estado estado-claude-erro" data-slug="${esc(n.slug)}"><span class="claude-passo" title="${esc(n.erro || '')}">“${esc(n.nome)}” parado${n.erro ? `: ${esc(n.erro)}` : ''}</span>
           <button class="botao pequeno" data-novo="tentar">Tentar de novo</button><button class="botao pequeno" data-novo="descartar">Descartar</button></div>`)
-    return `<button class="botao botao-coral" data-novo="criar" ${enviando || lista.some((n) => n.rodando) ? 'disabled' : ''}>${ICONE.mais || '+'} Novo vídeo</button>${subindo}${cards.join('')}`
+    return `<button class="botao botao-coral" data-novo="criar" ${enviando || lista.some((n) => n.rodando) ? 'disabled' : ''}>${ICONE.mais || '+'} Novo vídeo</button><button class="botao" data-celular title="Baixar os vídeos prontos no celular, pelo wifi">Celular</button>${subindo}${cards.join('')}`
   }
 
   const ver = async () => {
@@ -34,6 +35,7 @@ export function ligarNovoVideo(tela, aoTerminar) {
   }
 
   caixa.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-celular]')) return abrirCelular()
     const b = e.target.closest('[data-novo]')
     if (!b) return
     const slug = b.closest('[data-slug]')?.dataset.slug

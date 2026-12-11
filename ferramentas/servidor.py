@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["segno"]
+# ///
 """Servidor local: serve a raiz do repositório (app de revisão, página de render, projetos e biblioteca) com Range
 (o player e o Chromium precisam pular no vídeo) e as rotas do app (revisões, calibragem, referências e biblioteca).
 
@@ -75,6 +79,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import avisar  # noqa: E402
+import celular  # noqa: E402
 import legenda  # noqa: E402
 import claude_app  # noqa: E402
 import exportar  # noqa: E402
@@ -292,6 +297,34 @@ def _gerar_legenda(h, q, slug):
     except claude_app.SemClaude as e:
         raise Erro(str(e), 503) from None
     return {'ok': True}
+
+
+# ---- o botão "Celular" (ferramentas/celular.py): os vídeos prontos no celular, pelo wifi de casa
+
+@rota('GET', '/api/celular')
+def _celular_estado(h, q):
+    e = celular.estado()  # sem o endereço secreto: só o POST (que vem do app) o entrega
+    return {k: e[k] for k in ('ligado', 'restam') if k in e}
+
+
+@rota('POST', '/api/celular')
+def _celular_ligar(h, q):
+    try:
+        e = celular.ligar()
+    except celular.Erro as err:
+        raise Erro(str(err), 409) from None
+    try:
+        import segno
+        e['qr'] = segno.make(e['url'], error='m').svg_inline(scale=6, border=2, dark='#101a17', light='#ffffff')
+    except ImportError:
+        e['qr'] = None
+    return e
+
+
+@rota('DELETE', '/api/celular')
+def _celular_desligar(h, q):
+    celular.desligar()
+    return {'ligado': False}
 
 
 # ---- o botão "Exportar final" (ferramentas/exportar.py)

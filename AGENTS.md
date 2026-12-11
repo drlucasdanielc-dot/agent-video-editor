@@ -66,6 +66,10 @@ O botão **Novo vídeo** (Projetos) envia o bruto, roda o `preparar.py` e abre u
 sem motion novo nem script sob medida, sem export final). O pedido fica em `projetos/.novos/` até a v1 existir.
 Testes: `uv run ferramentas/teste_novo_video.py`.
 
+O botão **Celular** (Projetos) abre por 30 min uma página só com os vídeos prontos (`final/*.mp4`) e as legendas, para baixar no
+celular pelo wifi de casa (QR code). Servidor à parte, só leitura, só no IP da rede privada, com endereço secreto novo a cada
+vez, sem HTTPS; o app em si continua só em 127.0.0.1. `ferramentas/celular.py`, testes em `uv run ferramentas/teste_celular.py`.
+
 O botão **Legenda do post** (tela de revisão) abre uma sessão que lê a fala e escreve `projetos/<slug>/legenda.md` com as skills
 ig-caption e ig-cfo (legenda, uma linha `---`, revisão do CFO e o que conferir); o app mostra e copia. Custa ~US$ 0,15.
 `ferramentas/legenda.py`, testes em `uv run ferramentas/teste_legenda.py`.
