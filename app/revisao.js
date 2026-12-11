@@ -851,7 +851,7 @@ class Revisao {
       </section>
       <aside class="painel">
         <div class="painel-cabeca"><div class="painel-titulo"><span class="resumo" id="resumo"></span><span class="salvo" id="salvo"></span></div>
-          <button class="botao botao-coral" data-acao="aprovar" id="b-aprovar" title="Aprovar o vídeo todo: o Claude exporta o final em 4K">Aprovar</button></div>
+          <button class="botao botao-coral" data-acao="aprovar" id="b-aprovar" title="Aprovar o vídeo todo (o arquivo final sai pelo Exportar final)">Aprovar</button></div>
         <div class="seletor-saida" id="saidas"></div>
         <div id="estado"></div>
         <div class="lista" id="lista"></div>
@@ -977,7 +977,7 @@ class Revisao {
         <span>${sx ? `Saída · ${rotulo(sx)}` : 'Só o corpo'}</span>${ICONE.seta_baixo}
         <select data-trocar-saida aria-label="Saída">${this.saidas.map((x) => `<option value="${esc(x.id)}"${x.id === this.saidaId ? ' selected' : ''}${x.info || x.tipo === 'nenhum' ? '' : ' disabled'}>${rotulo(x)}${x.tipo === 'nenhum' ? ' (o corpo)' : x.info ? '' : x.gerando ? ' (gerando a prévia…)' : ' (na próxima versão)'}</option>`).join('')}
           <option value=""${this.saidaId ? '' : ' selected'}>Só o corpo</option></select></label>` : ''}
-      ${sx ? `<button class="botao pequeno aprovar-saida${sx.aprovado ? ' feito' : ''}" data-aprovar-saida="${esc(sx.id)}" title="${sx.aprovado ? 'Saída aprovada · clique para desaprovar' : 'Aprovar só esta saída: o Claude exporta ela'}">${ICONE.check} ${sx.aprovado ? 'Saída aprovada' : 'Aprovar saída'}</button>` : ''}
+      ${sx ? `<button class="botao pequeno aprovar-saida${sx.aprovado ? ' feito' : ''}" data-aprovar-saida="${esc(sx.id)}" title="${sx.aprovado ? 'Saída aprovada · clique para desaprovar' : 'Aprovar só esta saída'}">${ICONE.check} ${sx.aprovado ? 'Saída aprovada' : 'Aprovar saída'}</button>` : ''}
       ${sx ? `<button class="botao-icone pequeno" data-tirar-saida="${esc(sx.id)}" title="Remover a saída ${esc(sx.destino)}" aria-label="Remover a saída ${esc(sx.destino)}">${ICONE.lixo}</button>` : ''}
       <button class="botao pequeno" data-nova-saida title="Uma saída nova com um CTA gravado à parte (os finais falados, peça ao Claude)">${ICONE.mais} Saída</button>`
   }
@@ -1058,8 +1058,8 @@ class Revisao {
   async aprovarSaida(id) {
     const sx = this.saidas.find((x) => x.id === id)
     const ligar = !sx.aprovado
-    // aprovar pede confirmação (o Claude exporta); clicar de novo desaprova direto (o arquivo já exportado fica)
-    if (ligar && !(await confirmar({ titulo: `Aprovar a saída ${sx.destino}?`, texto: 'O Claude exporta só ela (o corpo e este final). O “Aprovado” vai para a área de transferência: cole no chat.', ok: 'Aprovar e copiar' }))) return
+    // aprovar pede confirmação; clicar de novo desaprova direto (o arquivo já exportado fica)
+    if (ligar && !(await confirmar({ titulo: `Aprovar a saída ${sx.destino}?`, texto: 'Marca só esta saída (o corpo e este final); o arquivo sai pelo Exportar final. O “Aprovado” vai para a área de transferência: cole no chat.', ok: 'Aprovar e copiar' }))) return
     try {
       await enviar('PUT', `/api/projetos/${encodeURIComponent(this.slug)}/saidas/${encodeURIComponent(id)}`, { aprovado: ligar })
       sx.aprovado = ligar
@@ -1224,7 +1224,7 @@ class Revisao {
   renderAprovar() {
     const b = $('#b-aprovar')
     b.innerHTML = this.rev.aprovado ? `${ICONE.check} Aprovado` : 'Aprovar'
-    b.title = this.rev.aprovado ? 'Aprovado · clique para desaprovar' : 'Aprovar o vídeo todo: o Claude exporta o final em 4K'
+    b.title = this.rev.aprovado ? 'Aprovado · clique para desaprovar' : 'Aprovar o vídeo todo (o arquivo final sai pelo Exportar final)'
     b.classList.toggle('botao-menta', !!this.rev.aprovado)
     b.classList.toggle('botao-coral', !this.rev.aprovado)
   }
@@ -1249,7 +1249,7 @@ class Revisao {
   renderEstado() {
     const r = this.rev
     let html = ''
-    if (r.aprovado) html += `<div class="faixa-estado estado-aprovado">${ICONE.check} Aprovada. O Claude exporta o final em 4K.</div>`
+    if (r.aprovado) html += `<div class="faixa-estado estado-aprovado">${ICONE.check} Aprovada. Para o arquivo, use Exportar final.</div>`
     const tr = this.trabalho
     if (tr) {
       const onde = tr.blocos?.length ? ` ${tr.blocos.join(', ')}` : ''
@@ -1321,7 +1321,7 @@ class Revisao {
     const erro = x.erro ? `<div class="faixa-estado estado-claude-erro">${esc(x.erro)}</div>` : ''
     const pronto = x.prontos?.length ? `<div class="faixa-estado estado-aprovado"><span class="claude-passo">${ICONE.check} Pronto: ${esc(x.prontos.join(', '))}</span>
       <button class="botao pequeno" data-exportar="abrir">${ICONE.abrir} Abrir a pasta</button></div>` : ''
-    return `${erro}${pronto}<div class="faixa-estado estado-claude"><span class="claude-passo">Vídeo final${x.ocupado_por ? ` · exportando ${esc(x.ocupado_por)}` : ''}</span>
+    return `${erro}${pronto}<div class="faixa-estado estado-claude"><span class="claude-passo">Vídeo final: com abertura e cartela${x.ocupado_por ? ` · exportando ${esc(x.ocupado_por)}` : ''}</span>
       <button class="botao pequeno" data-exportar="exportar" ${x.ocupado_por ? 'disabled' : ''}>Exportar final</button></div>`
   }
 
@@ -1828,7 +1828,7 @@ class Revisao {
     return this.fila
   }
 
-  /** O Aprovar do projeto vale para todas as saídas (o Claude exporta todas). */
+  /** O Aprovar do projeto vale para todas as saídas. */
   async marcarSaidas(valor) {
     if (!this.saidas.length) return
     await enviar('POST', `/api/projetos/${encodeURIComponent(this.slug)}/saidas-aprovadas`, { aprovado: valor }).catch(() => {})
@@ -1848,7 +1848,7 @@ class Revisao {
       this.renderEstado()
       return aviso('Desaprovado: o vídeo voltou para Em edição')
     }
-    const ok = await confirmar({ titulo: 'Aprovar o vídeo?', texto: this.saidas.length ? `O Claude exporta em 4K todas as saídas (${this.saidas.map((x) => x.destino).join(', ')}).` : 'O Claude exporta o vídeo final em 4K.', ok: 'Aprovar e copiar' })
+    const ok = await confirmar({ titulo: 'Aprovar o vídeo?', texto: this.saidas.length ? `Aprova todas as saídas (${this.saidas.map((x) => x.destino).join(', ')}). Os arquivos saem pelo Exportar final.` : 'Marca o vídeo como aprovado. O arquivo final sai pelo botão Exportar final.', ok: 'Aprovar e copiar' })
     if (!ok) return
     this.rev.aprovado = true
     await this.salvar()

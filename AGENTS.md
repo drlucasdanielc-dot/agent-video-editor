@@ -62,6 +62,13 @@ chat (um envio por vez; sem export final nem commit). Testes: `uv run ferramenta
 O botão **Exportar final** (tela de revisão) renderiza, confere e põe abertura e cartela sem o Claude (1080 se o
 `edicao.final` não disser outro; log em `projetos/<slug>/.cache/exportar-app.log`). Testes: `uv run ferramentas/teste_exportar.py`.
 
+O botão **Novo vídeo** (Projetos) envia o bruto, roda o `preparar.py` e abre uma sessão que entrega a v1 (base pronta:
+sem motion novo nem script sob medida, sem export final). O pedido fica em `projetos/.novos/` até a v1 existir.
+Testes: `uv run ferramentas/teste_novo_video.py`.
+
+O servidor do app mostra uma notificação do Windows quando a v1, os comentários ou o export terminam (ou falham);
+`ferramentas/avisar.py`, testes em `uv run ferramentas/teste_avisar.py`.
+
 No Windows, o ícone **Editor de Reels** da área de trabalho abre o app sem terminal nem Claude
 (`ferramentas/abrir_editor.py`; recriar: `uv run ferramentas/abrir_editor.py --atalho`).
 

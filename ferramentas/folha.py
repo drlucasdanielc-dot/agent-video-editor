@@ -17,6 +17,7 @@ alertas é a entrada de um motion ou um movimento: olhe cada tira e decida.
 
 Grava `<nome>_folha.jpg` ao lado do vídeo (no banco e na mídia dos projetos, em /tmp, para não sujar) e imprime o caminho.
 """
+import os
 import argparse
 import math
 import sys
@@ -25,7 +26,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from base import BIBLIOTECA, PROJETOS, ffmpeg, inspecionar  # noqa: E402
 
-FONTE = '/System/Library/Fonts/Supplemental/Arial.ttf'
+# no Windows o `:` do caminho vai escapado, senão o drawtext lê como outra opção
+FONTE = r"'C\:/Windows/Fonts/arial.ttf'" if os.name == 'nt' else '/System/Library/Fonts/Supplemental/Arial.ttf'
 LADO = 320  # o lado maior de cada quadro
 
 

@@ -20,6 +20,7 @@ import threading
 import time
 from pathlib import Path
 
+import avisar
 import claude_app
 from base import PROJETOS, RAIZ, gravar_json, ler_json, pasta as pasta_do_projeto, recusar_pelo_app, vivo
 
@@ -117,6 +118,19 @@ def iniciar(slug: str, vinhetas: bool = True) -> None:
             proc = subprocess.Popen(comando(slug, vinhetas), cwd=RAIZ, stdin=subprocess.DEVNULL, stdout=saida, stderr=subprocess.STDOUT,
                                     env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONUNBUFFERED': '1'}, start_new_session=os.name != 'nt')
         _envio = {'proc': proc, 'slug': slug, 'log': log, 'parado': False, 'job': claude_app._prender(proc)}
+        threading.Thread(target=_avisar_no_fim, args=[_envio], daemon=True).start()
+
+
+def _avisar_no_fim(envio: dict) -> None:
+    envio['proc'].wait()
+    with _trava:
+        if envio is not _envio or envio['parado']:
+            return
+        e = estado(envio['slug'])
+    if e['erro']:
+        avisar.avisar('O export parou', f"{envio['slug']}: {e['erro']}")
+    else:
+        avisar.avisar('Vídeo final pronto', ', '.join(e['prontos']) or envio['slug'])
 
 
 def parar() -> None:

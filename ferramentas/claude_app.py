@@ -11,6 +11,7 @@ import subprocess
 import threading
 from pathlib import Path
 
+import avisar
 from base import PROJETOS, RAIZ, ler_json
 
 COMANDO = ['claude', '-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'dontAsk', '--permission-prompts', 'none',
@@ -70,6 +71,9 @@ def _vigiar(proc: subprocess.Popen, slug: str) -> None:
         if _envio and _envio['proc'] is proc:
             _envio['relogio'].cancel()
             _tirar_aviso(slug)
+            if _envio['avisa'] and not _envio['parado']:
+                erro = estado(slug)['erro']
+                avisar.avisar('O Claude parou' if erro else 'Comentários aplicados', f'{slug}: {erro}' if erro else slug)
 
 
 def pendentes(slug: str) -> int:
@@ -89,7 +93,13 @@ def _tirar_aviso(slug: str) -> None:
     (PROJETOS / slug / 'revisoes' / 'trabalhando.json').unlink(missing_ok=True)
 
 
-def iniciar(slug: str) -> None:
+def rodando() -> str | None:
+    """O slug da sessão em andamento."""
+    with _trava:
+        return _envio['slug'] if _rodando() else None
+
+
+def iniciar(slug: str, pedido: str | None = None) -> None:
     global _envio
     with _trava:
         if _rodando():
@@ -105,14 +115,14 @@ def iniciar(slug: str) -> None:
                                     env={**os.environ, 'PYTHONUTF8': '1', 'EDITOR_PELO_APP': '1'}, start_new_session=os.name != 'nt')
         job = _prender(proc)
         try:
-            proc.stdin.write(PEDIDO.format(slug=slug).encode('utf-8'))
+            proc.stdin.write((pedido or PEDIDO.format(slug=slug)).encode('utf-8'))
             proc.stdin.close()
         except OSError:  # morreu antes de ler: o erro aparece pelo log
             pass
         relogio = threading.Timer(MINUTOS * 60, _estourar, [proc])
         relogio.daemon = True
         relogio.start()
-        _envio = {'proc': proc, 'slug': slug, 'log': log, 'parado': False, 'estourou': False, 'relogio': relogio, 'job': job}
+        _envio = {'proc': proc, 'slug': slug, 'log': log, 'parado': False, 'estourou': False, 'relogio': relogio, 'job': job, 'avisa': pedido is None}
         threading.Thread(target=_vigiar, args=[proc, slug], daemon=True).start()
 
 

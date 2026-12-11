@@ -1640,3 +1640,12 @@ button.tag:hover { background: rgba(185, 166, 242, 0.26); }
 .marca-banco img { width: 34px; height: 20px; object-fit: cover; border-radius: 4px; }
 .marca-motion { padding-left: 7px; }
 .marca-motion b { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; }
+
+/* o botão Novo vídeo e os cards "Criando…" (novo.js) */
+.novos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 16px; }
+.novos .faixa-estado { margin: 0; background: rgba(250, 247, 238, 0.08); }
+.novos > button { justify-self: start; }
+.modal-campo input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #c9d0ca; border-radius: var(--radius-sm); background: transparent; color: var(--foreground); font: inherit; font-size: 13px; }
+.modal-campo input[type="file"] { padding: 8px 12px; }
+.modal p.alerta-resolucao { margin-top: 8px; color: var(--color-error); }
+.modal p.alerta-resolucao:empty { display: none; }

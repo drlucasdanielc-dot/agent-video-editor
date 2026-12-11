@@ -4,6 +4,7 @@
 // #/c/<slug>[/vN] (carrosseis.js); as animações: #/animacoes e #/a/<slug> (animacoes.js).
 import { $, $$, ICONE, abasAbertas, abrirAba, aviso, preferencia, chipCodigo, codigos, confirmar, copiar, enviar, esc, fecharAba, json, mmss } from './comum.js'
 import { abrirRevisao } from './revisao.js'
+import { ligarNovoVideo } from './novo.js'
 import { abrirBiblioteca, PAGINAS_BIBLIOTECA, preCarregarBanco } from './biblioteca.js'
 import { abrirCalibragem, abrirRevisaoReferencia } from './calibragem.js'
 import { abrirReferencias, abrirSkill } from './referencias.js'
@@ -163,6 +164,12 @@ async function inicio(tela, ctas = false) {
       <div class="ordens">${Object.entries(ORDENS).map(([k, nome]) => `<button class="pilula pequena" data-ordem="${k}">${nome}</button>`).join('')}</div></div>
     <div class="corpo-projetos"></div>`
   desenhar()
+  if (!ctas) {
+    ligarNovoVideo(tela, async () => {
+      todos.splice(0, todos.length, ...(await json('/api/projetos', [])))
+      desenhar()
+    })
+  }
   tela.addEventListener('click', (e) => {
     const b = e.target.closest('[data-abrir-final]')
     if (!b) return
@@ -242,7 +249,7 @@ async function inicio(tela, ctas = false) {
     const ap = e.target.closest('[data-aprovar-projeto]')
     if (ap) {
       const p = todos.find((x) => x.slug === ap.closest('.caixa-projeto').dataset.slug)
-      if (!(await confirmar({ titulo: `Aprovar “${p.nome}”?`, texto: 'O Claude exporta o vídeo final em 4K. O “Aprovado” vai para a área de transferência: cole no chat.', ok: 'Aprovar e copiar' }))) return
+      if (!(await confirmar({ titulo: `Aprovar “${p.nome}”?`, texto: 'Marca o vídeo como aprovado; o arquivo final sai pelo botão Exportar final. O “Aprovado” vai para a área de transferência: cole no chat para concluir o vídeo.', ok: 'Aprovar e copiar' }))) return
       try {
         const { versao } = await enviar('POST', `/api/projetos/${encodeURIComponent(p.slug)}/aprovar`)
         await copiar(`Aprovado · ${p.slug} · v${versao}`)

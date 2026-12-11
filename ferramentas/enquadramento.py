@@ -117,11 +117,12 @@ def renderizar(original: Path, destino: Path, centros: list[float], por_segundo:
     destino.parent.mkdir(parents=True, exist_ok=True)
     cmds.write_text(comandos_crop(centros, por_segundo, largura, altura, _fps(info.get('fps')), info['duracao']))
     x0 = int(round(centros[0] * largura - cw / 2)) if centros else (largura - cw) // 2
-    filtro = f"sendcmd=f='{str(cmds).replace(chr(39), chr(92) + chr(39))}',crop@c=w={cw}:h={altura}:x={x0}:y=0"
+    # só o nome, com o ffmpeg rodando na pasta dele: um caminho do Windows (C:\…) quebra a leitura do filtro
+    filtro = f'sendcmd=f={cmds.name},crop@c=w={cw}:h={altura}:x={x0}:y=0'
     tmp = destino.with_name(destino.stem + '.parte.mp4')
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(original), '-vf', filtro, *codificador('hevc', 80),
-                        '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', str(tmp)],
-                       capture_output=True, text=True)
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(original.resolve()), '-vf', filtro, *codificador('hevc', 80),
+                        '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', str(tmp.resolve())],
+                       cwd=cmds.parent, capture_output=True, text=True)
     cmds.unlink(missing_ok=True)
     if r.returncode:
         tmp.unlink(missing_ok=True)

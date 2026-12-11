@@ -31,6 +31,7 @@ Rotas (JSON; um erro volta como {"erro": "…"}, com 422 numa validação):
   plano) · PUT …/<slug>/margens {v, slide, margens} | {padrao} | {v, slide, arrasta} | {v, slide, acao} · POST …/<slug>/abrir-final · DELETE /api/carrosseis/<slug> (vai para a lixeira).
 - POST /api/projetos/<slug>/abrir-final: abre a pasta dos exports (final/: as saídas, cada uma com o .md).
 - GET|POST|DELETE /api/projetos/<slug>/exportar: o botão Exportar final (ferramentas/exportar.py).
+- GET|POST /api/novos · POST /api/novos/<slug>/{video,tentar,parar} · DELETE /api/novos/<slug>: o botão Novo vídeo.
 - GET /api/aprendizados (as áreas, com os bullets "Do criador", do geral e das categorias) · GET|PUT
   /api/aprendizados/<área>[?categoria=…] {texto} (o aprendizados/<área>.md, ou o exemplos/<categoria>/aprendizados/<área>.md)
   · GET /api/aprendizados/imagens/<nome> (as imagens que os .md mostram).
@@ -73,8 +74,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
+import avisar  # noqa: E402
 import claude_app  # noqa: E402
 import exportar  # noqa: E402
+import novo_video  # noqa: E402
 from base import (abrir_pasta, vivo, ANIMACOES, APRENDIZADOS, BIBLIOTECA, CATEGORIA_PADRAO, EXEMPLOS, PROJETOS, RAIZ, apagar_de_vez, gravar_json, ler_json, listar_lixeira, migrar_lixeiras_antigas,  # noqa: E402
                   para_lixeira, preparar_biblioteca, renders_rodando, tamanho, renomear_tags, restaurar_da_lixeira, tag_limpa, tags_limpas)
 
@@ -250,6 +253,8 @@ def _enviar_ao_claude(h, q, slug):
         raise Erro('Não há comentários pendentes.', 422)
     if exportar.rodando():
         raise Erro('Espere o export final terminar.', 409)
+    if novo_video.rodando():
+        raise Erro('Espere o vídeo novo ficar pronto.', 409)
     try:
         claude_app.iniciar(slug)
     except claude_app.Ocupado as e:
@@ -280,7 +285,7 @@ def _exportar_final(h, q, slug):
     if not versoes(claude_app.PROJETOS / slug):
         raise Erro('Este projeto ainda não tem versão para exportar.', 422)
     c = claude_app.estado(slug)
-    if c['rodando'] or c['ocupado_por']:
+    if c['rodando'] or c['ocupado_por'] or novo_video.rodando():
         raise Erro('Espere o Claude terminar antes de exportar.', 409)
     if _render_rodando(slug):
         raise Erro('Há um render deste projeto rodando: espere ele terminar.', 409)
@@ -295,6 +300,86 @@ def _exportar_final(h, q, slug):
 def _parar_exportar(h, q, slug):
     if exportar.rodando() == slug:
         exportar.parar()
+    return {'ok': True}
+
+
+# ---- o botão "Novo vídeo" (ferramentas/novo_video.py)
+
+def _livre() -> None:
+    if novo_video.rodando() or claude_app.rodando() or exportar.rodando():
+        raise Erro('Já há um trabalho em andamento (Claude ou export): espere terminar.', 409)
+
+
+def _pedido(f, slug: str):
+    try:
+        return f(slug)
+    except KeyError:
+        raise Erro('Pedido não encontrado', 404) from None
+    except novo_video.Ocupado:
+        raise Erro('Este vídeo ainda está sendo feito.', 409) from None
+    except ValueError as e:
+        raise Erro(str(e), 422) from None
+
+
+@rota('GET', '/api/novos')
+def _novos(h, q):
+    return novo_video.listar()
+
+
+@rota('POST', '/api/novos')
+def _novo(h, q):
+    c = h.corpo()
+    _livre()
+    try:
+        return {'slug': novo_video.criar(c.get('nome') or '', c.get('briefing') or '', c.get('arquivo') or '')}
+    except ValueError as e:
+        raise Erro(str(e), 422) from None
+
+
+@rota('POST', r'/api/novos/([\w-]+)/video')
+def _video_novo(h, q, slug):
+    """O bruto cru no corpo, gravado à parte e só renomeado se chegou inteiro; aí o trabalho começa."""
+    destino = _pedido(novo_video.video, slug)
+    resta = int(h.headers.get('Content-Length') or 0)
+    if not 0 < resta <= 4 << 30:
+        _pedido(novo_video.descartar, slug)
+        raise Erro('O arquivo está vazio ou passou de 4 GB.', 422)
+    parte = destino.with_name(destino.name + '.parte')
+    try:
+        with open(parte, 'wb') as f:
+            while resta > 0:
+                bloco = h.rfile.read(min(1 << 20, resta))
+                if not bloco:
+                    break
+                f.write(bloco)
+                resta -= len(bloco)
+        if resta:
+            raise Erro('O envio parou no meio.', 400)
+        parte.replace(destino)
+    except BaseException:
+        _pedido(novo_video.descartar, slug)
+        raise
+    _livre()  # outro trabalho começou durante o envio: o card fica com Tentar de novo
+    _pedido(novo_video.iniciar, slug)
+    return {'ok': True}
+
+
+@rota('POST', r'/api/novos/([\w-]+)/tentar')
+def _tentar_novo(h, q, slug):
+    _livre()
+    _pedido(novo_video.iniciar, slug)
+    return {'ok': True}
+
+
+@rota('POST', r'/api/novos/([\w-]+)/parar')
+def _parar_novo(h, q, slug):
+    novo_video.parar(slug)
+    return {'ok': True}
+
+
+@rota('DELETE', r'/api/novos/([\w-]+)')
+def _descartar_novo(h, q, slug):
+    _pedido(novo_video.descartar, slug)
     return {'ok': True}
 
 
@@ -2087,4 +2172,5 @@ if __name__ == '__main__':
     threading.Thread(target=_limpar_de_hora_em_hora, daemon=True).start()  # o cache do render dos aprovados parados
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get('PORTA', PORTA))
     print(f'Editor: http://localhost:{porta}/app/')
+    avisar.LIGADO = True  # só o app avisa: o render, que também sobe um servidor, não
     Servidor(('127.0.0.1', porta), Handler).serve_forever()
