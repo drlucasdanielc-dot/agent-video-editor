@@ -20,7 +20,7 @@ amarelo e do laranja, "de" no lugar de "of" na lista e a opção `tam` (tamanho 
 
 ## A ordem
 
-`tratar` → `voz_limpa` → direção → `render` → `colagem` (se houver) → **`efeitos`** → `render`. O `colagem.py`
+`tratar` → voz (já limpa pelo preparo; `voz_limpa` só no plano B) → direção → `render` → `colagem` (se houver) → **`efeitos`** → `render`. O `colagem.py`
 reescreve os `flashes`: rodou de novo, rode o `efeitos.py` também. O `tratar.py` tira os efeitos do vídeo: rode de novo
 depois. `--quadro <n> <s>` mostra um quadro antes de aplicar; `--desfazer` volta atrás. Uns 3 min por rodada num bruto
 de 3 min.

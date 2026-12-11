@@ -169,7 +169,7 @@ Trilha.
   têm ferramenta).
 - Colagem: `etapas/16-colagem.md` (`ferramentas/colagem.py` e o `colagem.json` do vídeo). Sobre o ator, `legenda.heroi`
   em `verde` e `creme`. Sons novos podem vir dele (`biblioteca/sons/`).
-- Voz: `uv run ferramentas/voz_limpa.py <slug>` (a opção que ele escolheu: ainda um pouco de ar, menos médios e agudos).
+- Voz: a do preparo (DeepFilterNet leve, `midia/voz/f1_leve.wav`), que ele escolheu em 2026-12-11 contra a `voz_limpa.py`. Não rode a `voz_limpa.py` por cima; ela é o plano B se a limpeza do preparo falhar.
 - Imagem do ator e fundo desfocado (a opção que ele escolheu): `uv run ferramentas/tratar.py <slug>` (na placa de vídeo,
   quando há; ele regrava o `edicao.json` no fim: o que for mexido durante ele, refaça depois).
 - Palavra passando atrás: `cenas.py <slug> <plano> atras --texto CIÊNCIA --bate <s>` (o plano como Insert tela cheia;

@@ -300,11 +300,15 @@ def preparar(video: Path, nome: str, pasta: Path, briefing: str | None, categori
         ex.passo('transcricao', transcricao)
 
     def voz_limpa():
-        if sys.platform == 'win32':
-            # DeepFilterNet não suporta Windows — pula a limpeza e usa o áudio original
+        try:
+            arq = voz.limpar(fala, midia / 'voz' / 'f1_leve.wav', 'leve')
+        except RuntimeError as e:
+            if sys.platform != 'win32':
+                raise
+            # no Windows o vídeo não deixa de ser preparado: sai com a voz como foi gravada
+            print(f'  Aviso: a voz não foi limpa ({e})', flush=True)
             res['voz_lufs'] = round(voz.lufs(fala, como_voz=True), 1)
-            return {'resumo': f'pulado no Windows ({_s(res["voz_lufs"])} LUFS)'}
-        arq = voz.limpar(fala, midia / 'voz' / 'f1_leve.wav', 'leve')
+            return {'resumo': f'sem limpeza ({_s(res["voz_lufs"])} LUFS)'}
         res['voz_lufs'] = round(voz.lufs(arq, como_voz=True), 1)
         return {'resumo': f'{_s(res["voz_lufs"])} LUFS'}
 

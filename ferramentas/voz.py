@@ -16,8 +16,10 @@ from pathlib import Path
 from base import ffmpeg
 
 LIMPEZAS = {'leve': 6, 'media': 12, 'forte': 24}
-DEEPFILTER = ['uv', 'run', '--no-project', '--python', '3.11', '--with', 'deepfilternet==0.5.6', '--with', 'torch==2.3.1',
-              '--with', 'torchaudio==2.3.1', '--with', 'numpy<2', '--with', 'soundfile', 'python']
+# no Windows o torch 2.3.1 não carrega (WinError 126 em shm.dll); o 2.2.2 carrega
+TORCH = '2.2.2' if os.name == 'nt' else '2.3.1'
+DEEPFILTER = ['uv', 'run', '--no-project', '--python', '3.11', '--with', 'deepfilternet==0.5.6', '--with', f'torch=={TORCH}',
+              '--with', f'torchaudio=={TORCH}', '--with', 'numpy<2', '--with', 'soundfile', 'python']
 AUXILIAR = Path(__file__).with_name('_voz_deepfilter.py')
 # a voz entra na mistura como o navegador toca: o mono vai igual aos dois canais (ganho 1; o `aformat` daria −3 dB)
 VOZ_ESTEREO = 'pan=stereo|c0=c0|c1=c0'

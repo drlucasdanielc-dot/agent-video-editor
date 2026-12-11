@@ -10,7 +10,7 @@ descrito em `projetos/<slug>/colagem.json`.
 1. `preparar.py`, `cortes.py aplicar` (para quem aponta ou respira entre frases, `pausa_max` maior).
 2. **Imagem**: `uv run ferramentas/tratar.py <slug>` (cor, nitidez e fundo desfocado; uns 30 min por minuto de vídeo
    usado, em segundo plano). Mudou os cortes, rode de novo.
-3. **Voz**: `uv run ferramentas/voz_limpa.py <slug>`.
+3. **Voz**: já limpa pelo preparo (DeepFilterNet); só se `midia/voz/f1_leve.wav` não existir, `uv run ferramentas/voz_limpa.py <slug>`.
 4. **Direção**: um plano `Insert tela cheia` para cada cena (e para o gancho, o 1º plano) e `Full ator` onde ele
    aparece; `direcao.py aplicar`. Um plano começa na palavra dele mais `off_ini`, e nunca antes do clipe dela: para a
    imagem entrar antes (cobrir um olhar para baixo), comece o plano na última palavra do clipe anterior.
