@@ -123,6 +123,7 @@ class Revisao {
     })
     this.verTrabalho()
     this.verClaude()
+    this.verLegenda()
     this.verExport()
     if (this.blocosNovos && this.v === this.proj.ultima) this.agendarSalvar() // os blocos nascem (ou vêm da versão anterior) no arquivo desta
     this.ligar()
@@ -1256,7 +1257,9 @@ class Revisao {
       html = `<div class="faixa-estado estado-trabalhando"><span class="girando" aria-hidden="true"></span>${tr.fase === 'renderizando'
         ? `Claude renderizando${onde ? ` ${onde.trim()}` : ' a versão nova'}…` : `Claude aplicando a revisão${onde}…`}</div>` + html
     }
-    $('#estado').innerHTML = html + this.htmlClaude() + this.htmlExport()
+    $('#estado').innerHTML = html + this.htmlClaude() + this.htmlLegenda() + this.htmlExport()
+    const lg = $('#estado [data-legenda]')
+    if (lg) lg.onclick = () => (lg.dataset.legenda === 'copiar' ? this.copiarLegenda() : this.gerarLegenda())
     const ex = $('#estado [data-exportar]')
     if (ex) ex.onclick = () => ({ exportar: () => this.exportarFinal(), parar: () => this.pararExport(), abrir: () => this.abrirExports() })[ex.dataset.exportar]()
     const b = $('#estado [data-claude]')
@@ -1307,6 +1310,45 @@ class Revisao {
       aviso(e.message, 'erro')
     }
     await this.verClaude()
+  }
+
+  // ---------- o botão "Legenda do post" (ferramentas/legenda.py) ----------
+
+  htmlLegenda() {
+    const l = this.leg
+    if (!l || !this.proj?.ultima) return ''
+    const c = this.claude || {}
+    const ocupado = c.rodando || c.ocupado_por
+    const gerar = `<button class="botao pequeno" data-legenda="gerar" ${ocupado ? 'disabled' : ''}>${l.legenda ? 'Gerar de novo' : 'Gerar legenda'}</button>`
+    if (!l.legenda) {
+      return `<div class="faixa-estado estado-claude"><span class="claude-passo">Legenda do post (com revisão do CFO)</span>${gerar}</div>`
+    }
+    const notas = l.legenda.notas ? `<details class="legenda-notas"><summary>Revisão do CFO e o que conferir</summary>${esc(l.legenda.notas)}</details>` : ''
+    return `<div class="faixa-estado estado-claude legenda-post"><div class="legenda-corpo"><b>Legenda do post</b>
+      <pre class="legenda-texto">${esc(l.legenda.legenda)}</pre>${notas}</div>
+      <div class="legenda-botoes"><button class="botao pequeno botao-coral" data-legenda="copiar">Copiar</button>${gerar}</div></div>`
+  }
+
+  async verLegenda() {
+    const l = await json(`/api/projetos/${encodeURIComponent(this.slug)}/legenda`, null)
+    if (!l || this.fechado) return
+    const novo = { legenda: l.legenda }
+    if (JSON.stringify(novo) === JSON.stringify(this.leg ?? null)) return
+    this.leg = novo
+    this.renderEstado()
+  }
+
+  async gerarLegenda() {
+    try {
+      await enviar('POST', `/api/projetos/${encodeURIComponent(this.slug)}/legenda`)
+    } catch (e) {
+      aviso(e.message, 'erro')
+    }
+    await this.verClaude()
+  }
+
+  copiarLegenda() {
+    copiar(this.leg?.legenda?.legenda || '').then(() => aviso('Legenda copiada', 'ok')).catch(() => aviso('Não consegui copiar', 'erro'))
   }
 
   // ---------- o botão "Exportar final" (ferramentas/exportar.py) ----------
@@ -1875,6 +1917,7 @@ class Revisao {
     if (this.fechado || document.hidden) return
     this.verTrabalho()
     this.verClaude()
+    this.verLegenda()
     this.verExport()
     if (this.sujo) return
     const disco = await json(this.urlRevisao, null)

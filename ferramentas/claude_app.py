@@ -73,7 +73,7 @@ def _vigiar(proc: subprocess.Popen, slug: str) -> None:
             _tirar_aviso(slug)
             if _envio['avisa'] and not _envio['parado']:
                 erro = estado(slug)['erro']
-                avisar.avisar('O Claude parou' if erro else 'Comentários aplicados', f'{slug}: {erro}' if erro else slug)
+                avisar.avisar('O Claude parou' if erro else _envio['aviso'], f'{slug}: {erro}' if erro else slug)
 
 
 def pendentes(slug: str) -> int:
@@ -99,7 +99,7 @@ def rodando() -> str | None:
         return _envio['slug'] if _rodando() else None
 
 
-def iniciar(slug: str, pedido: str | None = None) -> None:
+def iniciar(slug: str, pedido: str | None = None, aviso: str | None = None) -> None:
     global _envio
     with _trava:
         if _rodando():
@@ -122,7 +122,7 @@ def iniciar(slug: str, pedido: str | None = None) -> None:
         relogio = threading.Timer(MINUTOS * 60, _estourar, [proc])
         relogio.daemon = True
         relogio.start()
-        _envio = {'proc': proc, 'slug': slug, 'log': log, 'parado': False, 'estourou': False, 'relogio': relogio, 'job': job, 'avisa': pedido is None}
+        _envio = {'proc': proc, 'slug': slug, 'log': log, 'parado': False, 'estourou': False, 'relogio': relogio, 'job': job, 'avisa': pedido is None or bool(aviso), 'aviso': aviso or 'Comentários aplicados'}
         threading.Thread(target=_vigiar, args=[proc, slug], daemon=True).start()
 
 

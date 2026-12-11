@@ -75,6 +75,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 import avisar  # noqa: E402
+import legenda  # noqa: E402
 import claude_app  # noqa: E402
 import exportar  # noqa: E402
 import novo_video  # noqa: E402
@@ -268,6 +269,28 @@ def _enviar_ao_claude(h, q, slug):
 def _parar_claude(h, q, slug):
     if claude_app.estado(slug)['rodando']:  # só o envio deste projeto
         claude_app.parar()
+    return {'ok': True}
+
+
+# ---- o botão "Legenda do post" (ferramentas/legenda.py)
+
+@rota('GET', r'/api/projetos/([\w-]+)/legenda')
+def _ver_legenda(h, q, slug):
+    _projeto_do_claude(slug)
+    return {'legenda': legenda.texto(slug), 'claude': claude_app.estado(slug)}
+
+
+@rota('POST', r'/api/projetos/([\w-]+)/legenda')
+def _gerar_legenda(h, q, slug):
+    _projeto_do_claude(slug)
+    if exportar.rodando() or novo_video.rodando():
+        raise Erro('Espere o trabalho em andamento terminar.', 409)
+    try:
+        legenda.iniciar(slug)
+    except claude_app.Ocupado as e:
+        raise Erro(f'O Claude já está trabalhando em {e}.', 409) from None
+    except claude_app.SemClaude as e:
+        raise Erro(str(e), 503) from None
     return {'ok': True}
 
 

@@ -1649,3 +1649,9 @@ button.tag:hover { background: rgba(185, 166, 242, 0.26); }
 .modal-campo input[type="file"] { padding: 8px 12px; }
 .modal p.alerta-resolucao { margin-top: 8px; color: var(--color-error); }
 .modal p.alerta-resolucao:empty { display: none; }
+.legenda-post { flex-direction: column; align-items: stretch; gap: 8px; }
+.legenda-corpo { flex: 1; min-width: 0; }
+.legenda-texto { margin: 6px 0 0; white-space: pre-wrap; font: inherit; max-height: 220px; overflow: auto; }
+.legenda-notas { margin: 8px 0 0; font-size: 0.85em; opacity: 0.8; white-space: pre-wrap; }
+.legenda-notas summary { cursor: pointer; }
+.legenda-botoes { display: flex; gap: 6px; }
