@@ -71,6 +71,20 @@ class Configuracao(unittest.TestCase):
         self.assertEqual(a['t0'], 2.0)
         self.assertLessEqual(a['duracao'], 1.0)
 
+    def test_animacao_de_dtm_entra_pelo_catalogo(self):
+        c = cena.ler_cena(cena_json(self.p, animacoes=[{'preset': 'dtm-3d', 'entra': {'palavra': 'classe'}, 'duracao': 5}]))
+        a = cena.planejar(c, 20.0)[0]
+        self.assertEqual(a['preset'], 'dtm-3d')
+        self.assertEqual(a['nome'], 'ATM estalando (DTM)')
+
+    def test_tela_cheia_centraliza_e_aumenta_mas_respeita_o_que_foi_pedido(self):
+        c = cena.ler_cena(cena_json(self.p, animacoes=[{'preset': 'osteotomia-3d', 'entra': {'segundo': 1}, 'tela_cheia': True,
+                                                         'valores': {'tamanho': '2'}}]))
+        a = cena.planejar(c, 10.0)[0]
+        self.assertTrue(a['tela_cheia'])
+        self.assertEqual(a['valores']['posicao'], 'centro')
+        self.assertEqual(a['valores']['tamanho'], '2')
+
     def test_erros_claros(self):
         with self.assertRaises(ValueError):
             cena.planejar(cena.ler_cena(cena_json(self.p, animacoes=[{'preset': 'nao-existe'}])), 5)

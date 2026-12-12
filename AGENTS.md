@@ -57,6 +57,9 @@ uv run ferramentas/render.py previas-motions
 
 # Cena: apresentador + animações presas às palavras (JSON + um comando; ver `docs/cenas.md`)
 uv run ferramentas/cena.py <cena.json> [--previa]
+
+# Catálogo de animações (busca por tema, parâmetros, exemplo de pedido)
+uv run ferramentas/animacoes.py [busca] [--ver <id>]
 ```
 
 Na tela de revisão, o botão **Enviar para o Claude** aplica os comentários pendentes numa sessão nova, sem passar pelo
@@ -114,6 +117,7 @@ Presets atuais (25):
 - **site** — mockup de site
 - **passo** — numeração de passo
 - **sessoes-cirurgia** — sessões de cirurgia (odontologia)
+- **dtm-3d** — mandíbula 3D abrindo e fechando, com estalo e crepitação (`docs/animacoes-3d.md`)
 - **osteotomia-3d** — crânio 3D que gira e simula a cirurgia ortognática (maxila/mandíbula em mm e graus; ver `docs/animacoes-3d.md`)
 
 ## Regras de trabalho

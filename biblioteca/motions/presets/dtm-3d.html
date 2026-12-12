@@ -1,0 +1,152 @@
+<script type="application/json" id="preset">{"nome": "ATM estalando (DTM)", "descricao": "Crânio 3D em perfil: a mandíbula abre e fecha em torno dos côndilos (com a translação condilar) e a articulação estala, com um anel marcando o ponto e o som de estalo e crepitação, sincronizados ao movimento. Estalo na abertura, no fechamento ou nos dois; ângulo, translação, ciclos e velocidade são parâmetros.", "temas": ["dtm", "atm", "disfuncao temporomandibular", "estalo", "mandibula", "crepitacao"], "pedido": "animação da ATM estalando ao meu lado quando eu disser 'esse barulho'", "fundo": "", "duracao": 7.0, "sons": {"estalo": {"rotulo": "Estalo da articulação", "som": "estalo-atm", "intensidade": "medio"}, "crepitacao": {"rotulo": "Crepitação ao mover", "som": "crepitacao-atm", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"abertura_max": {"tipo": "texto", "rotulo": "Abertura máxima: rotação da mandíbula em graus", "padrao": "22"}, "translacao": {"tipo": "texto", "rotulo": "Translação do côndilo para a frente na abertura máxima, em mm", "padrao": "8"}, "ciclos": {"tipo": "texto", "rotulo": "Quantas vezes abre e fecha", "padrao": "2"}, "velocidade": {"tipo": "texto", "rotulo": "Velocidade do movimento (1 = normal, 0.5 = mais lento)", "padrao": "1"}, "estalo": {"tipo": "texto", "rotulo": "Quando estala: abertura, fechamento, ambos ou nenhum", "padrao": "abertura"}, "ponto_estalo": {"tipo": "texto", "rotulo": "Em que fração da abertura estala (0 a 1)", "padrao": "0.55"}, "crepitacao": {"tipo": "texto", "rotulo": "Som de crepitação junto do movimento: sim ou nao", "padrao": "sim"}, "destaque": {"tipo": "texto", "rotulo": "Anel marcando a articulação no estalo: sim ou nao", "padrao": "sim"}, "rotulo": {"tipo": "texto", "rotulo": "Texto que aparece no estalo (vazio = nenhum)", "padrao": "Estalo na articulação"}, "lado": {"tipo": "texto", "rotulo": "Lado do paciente que aparece: esquerdo, direito (vazio = o que olha para o apresentador)", "padrao": ""}, "oscilacao": {"tipo": "texto", "rotulo": "Balanço lento da câmera em graus (0 = perfil parado)", "padrao": "6"}, "palavra_inicio": {"tipo": "texto", "rotulo": "Palavra da fala em que o movimento começa (vazio = 0,8 s)", "padrao": ""}, "posicao": {"tipo": "texto", "rotulo": "Onde o crânio fica: direita, esquerda ou centro", "padrao": "direita"}, "altura": {"tipo": "texto", "rotulo": "Altura na tela, de 0 (topo) a 1 (base)", "padrao": "0.42"}, "tamanho": {"tipo": "texto", "rotulo": "Tamanho (1 = padrão)", "padrao": "1.15"}, "sair": {"tipo": "texto", "rotulo": "Sair de cena no fim: sim ou nao", "padrao": "sim"}, "modelo_maxila": {"tipo": "texto", "rotulo": "Arquivo da maxila (biblioteca/modelos3d)", "padrao": "/biblioteca/modelos3d/cranio-maxila.bin"}, "modelo_mandibula": {"tipo": "texto", "rotulo": "Arquivo da mandíbula (biblioteca/modelos3d)", "padrao": "/biblioteca/modelos3d/cranio-mandibula.bin"}}</script>
+<style>
+  #rotulo { position: absolute; left: 0; right: 0; bottom: 330px; display: flex; justify-content: center; opacity: 0; will-change: opacity, transform; }
+  .chip { font-family: "SF Pro", system-ui, sans-serif; font-weight: 700; font-size: 44px; color: #fff; background: rgba(15, 23, 36, 0.66); padding: 12px 30px; border-radius: 44px; text-shadow: 0 2px 10px rgba(0,0,0,.5); letter-spacing: -0.5px; }
+</style>
+<div id="rotulo"><div class="chip"></div></div>
+<script type="importmap">{"imports": {"three": "/render/motion/three/three.module.min.js", "three/addons/": "/render/motion/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+
+const D = MOTION.duracao, C = MOTION.campos
+const W = MOTION.largura || 1080, H = MOTION.altura || 1920
+const num = (v, p) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : p }
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+const lerp = (a, b, t) => a + (b - a) * t
+const clamp01 = t => Math.max(0, Math.min(1, t))
+const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10))
+
+// ---- parâmetros
+const vel = Math.max(0.2, num(C.velocidade, 1))
+const A = 0.7 / vel, Hold = 0.15 / vel, F = 0.6 / vel, Rep = 0.9 / vel, Ciclo = A + Hold + F + Rep // abre, segura, fecha, descansa
+const ciclos = Math.max(1, Math.round(num(C.ciclos, 2)))
+const anguloMax = num(C.abertura_max, 22), transMax = num(C.translacao, 8)
+const modoEstalo = norm(C.estalo || 'abertura')
+const xe = clamp01(num(C.ponto_estalo, 0.55))
+const SALTO = 0.12 // o pedaço do trajeto que a mandíbula "pula" no estalo (o disco voltando ao lugar)
+let t0 = 0.8
+if (C.palavra_inicio) {
+  const w = (MOTION.fala || []).find(p => norm(p.texto) === norm(C.palavra_inicio))
+  if (w) t0 = w.ini
+}
+t0 = Math.max(0.2, Math.min(t0, D - Ciclo * ciclos - 0.3))
+
+// progresso da abertura (0 fechada, 1 máxima) no instante t, e os instantes dos estalos
+const inv = (alvo) => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (ease(m) < alvo) lo = m; else hi = m } return (lo + hi) / 2 }
+const uAbre = inv(xe) * A // instante (no ciclo) em que a abertura passa pelo ponto do estalo
+const uFecha = A + Hold + (1 - inv(1 - xe * 0.6)) * F // no fechamento, mais perto do fim do movimento
+const estalos = []
+for (let c = 0; c < ciclos; c++) {
+  const base = t0 + c * Ciclo
+  if (modoEstalo === 'abertura' || modoEstalo === 'ambos') estalos.push(base + uAbre)
+  if (modoEstalo === 'fechamento' || modoEstalo === 'ambos') estalos.push(base + uFecha)
+}
+function prog(t) {
+  const c = Math.floor((t - t0) / Ciclo)
+  if (c < 0 || c >= ciclos) return 0
+  const u = t - t0 - c * Ciclo
+  const salta = (x, ponto) => SALTO * ease((x - ponto) / 0.08)
+  if (u < A) { const e = ease(u / A); return clamp01(e * (1 - (modoEstalo === 'abertura' || modoEstalo === 'ambos' ? SALTO : 0)) + (modoEstalo === 'abertura' || modoEstalo === 'ambos' ? salta(e, xe) : 0)) }
+  if (u < A + Hold) return 1
+  if (u < A + Hold + F) {
+    const e = 1 - ease((u - A - Hold) / F)
+    const comSalto = modoEstalo === 'fechamento' || modoEstalo === 'ambos'
+    return clamp01(e * (1 - (comSalto ? SALTO : 0)) + (comSalto ? SALTO * ease((e - xe * 0.6) / 0.08) : 0))
+  }
+  return 0
+}
+
+// ---- cena
+const pr = MOTION.pr || Math.min(2, devicePixelRatio || 1)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(pr); renderer.setSize(W, H); renderer.setClearColor(0x000000, 0)
+renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+document.body.insertBefore(renderer.domElement, document.body.firstChild)
+const scene = new THREE.Scene()
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = 0.55
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.55))
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(180, 260, 420); scene.add(key)
+const rim = new THREE.DirectionalLight(0x9fc4ff, 1.1); rim.position.set(-300, 120, -260); scene.add(rim)
+const cam = new THREE.PerspectiveCamera(30, W / H, 10, 4000)
+const tam = num(C.tamanho, 1.15)
+const dist = 1320 / tam
+cam.position.set(0, 0, dist)
+const visW = 2 * dist * Math.tan(THREE.MathUtils.degToRad(15)) * (W / H)
+const pos = norm(C.posicao || 'direita')
+const lado = pos === 'esquerda' ? -1 : pos === 'centro' ? 0 : 1
+const raiz = new THREE.Group(); scene.add(raiz)
+raiz.position.x = lado * visW * 0.17
+raiz.position.y = (0.5 - num(C.altura, 0.42)) * visW * (H / W)
+const giraGrupo = new THREE.Group(); raiz.add(giraGrupo)
+const rotulo = new THREE.Group(); rotulo.position.set(0, 15, -10); giraGrupo.add(rotulo)
+
+async function carregar(url) {
+  const b = await (await fetch(url)).arrayBuffer()
+  const [nv, nf] = new Uint32Array(b, 0, 2)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, 8, nv * 3), 3))
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(b, 8 + nv * 12, nf * 3), 1))
+  g.computeVertexNormals()
+  return g
+}
+const [gMx, gMd] = await Promise.all([carregar(C.modelo_maxila), carregar(C.modelo_mandibula)])
+function pivoMandibula(g, sinal) { // os côndilos: o ponto mais alto; sinal 0 = média dos dois lados (x = 0), ±1 = um lado
+  const p = g.attributes.position; let yMax = -1e9
+  for (let i = 0; i < p.count; i++) yMax = Math.max(yMax, p.getY(i))
+  const s = new THREE.Vector3(); let n = 0
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > yMax - 10 && (sinal === 0 || Math.sign(p.getX(i)) === sinal)) { s.x += p.getX(i); s.y += p.getY(i); s.z += p.getZ(i); n++ }
+  s.divideScalar(Math.max(n, 1)); if (sinal === 0) s.x = 0
+  return s
+}
+const osso = new THREE.Color(0xe9e2d0), tint = new THREE.Color(0x8fc3f0)
+const mat = () => new THREE.MeshStandardMaterial({ color: osso.clone(), roughness: 0.5, side: THREE.DoubleSide })
+const mx = new THREE.Mesh(gMx, mat()); rotulo.add(mx)
+const pivo = pivoMandibula(gMd, 0)
+const md = new THREE.Mesh(gMd.clone().translate(-pivo.x, -pivo.y, -pivo.z), mat()); md.position.copy(pivo); rotulo.add(md)
+
+// o lado que aparece: az +90 mostra o lado direito do paciente (−X); az −90, o esquerdo (+X)
+const ladoPedido = norm(C.lado || '')
+const mostraDireito = ladoPedido ? ladoPedido === 'direito' : lado === -1
+const az0 = mostraDireito ? 90 : -90
+const pivoLado = pivoMandibula(gMd, mostraDireito ? -1 : 1)
+const anel = new THREE.Mesh(new THREE.RingGeometry(8, 9.6, 64), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0, depthTest: false }))
+anel.renderOrder = 10; rotulo.add(anel)
+const comAnel = norm(C.destaque || 'sim') !== 'nao'
+
+const caixa = document.getElementById('rotulo'), chip = caixa.querySelector('.chip'); chip.textContent = C.rotulo || ''
+const osc = num(C.oscilacao, 6), sai = norm(C.sair || 'sim') !== 'nao'
+
+function desenha(t) {
+  const p = prog(t)
+  const vis = ease(t / 0.7) * (sai ? 1 - ease((t - (D - 0.6)) / 0.6) : 1)
+  // o estalo: um tremor curto e o anel que cresce e some
+  let treme = 0, pulso = -1
+  for (const te of estalos) { const idade = t - te; if (idade >= 0 && idade < 0.5) { treme += Math.sin(idade * 90) * Math.exp(-idade * 14); pulso = idade / 0.6 } }
+  const th = THREE.MathUtils.degToRad(anguloMax * p)
+  md.rotation.x = th
+  md.position.set(pivo.x, pivo.y - transMax * 0.25 * p + treme * 0.5, pivo.z + transMax * p)
+  md.material.color.copy(osso).lerp(tint, p * 0.5)
+  giraGrupo.rotation.y = THREE.MathUtils.degToRad(az0 + osc * Math.sin(t * 0.9))
+  raiz.scale.setScalar(lerp(0.85, 1, ease(t / 0.7)))
+  anel.position.set(pivoLado.x * 1.06, pivoLado.y - transMax * 0.25 * p, pivoLado.z + transMax * p)
+  anel.rotation.y = -giraGrupo.rotation.y
+  anel.material.opacity = comAnel ? (pulso >= 0 ? (1 - pulso) * 0.95 : 0) * vis : 0
+  anel.scale.setScalar(pulso >= 0 ? 1 + 3.2 * pulso : 1)
+  renderer.domElement.style.opacity = vis
+  let mostra = 0
+  for (const te of estalos) mostra = Math.max(mostra, ease((t - te) / 0.25) * (1 - ease((t - te - 1.4) / 0.4)))
+  caixa.style.opacity = C.rotulo ? mostra * vis : 0
+  caixa.style.transform = `translateY(${(1 - mostra) * 22}px)`
+  renderer.render(scene, cam)
+}
+
+const tl = gsap.timeline({ paused: true })
+tl.to({}, { duration: D })
+motion.aCada(desenha)
+for (const te of estalos) motion.som('estalo', te, 0.25)
+if (norm(C.crepitacao || 'sim') !== 'nao') for (let c = 0; c < ciclos; c++) motion.som('crepitacao', t0 + c * Ciclo, A + Hold + F)
+motion.pronto(tl)
+</script>

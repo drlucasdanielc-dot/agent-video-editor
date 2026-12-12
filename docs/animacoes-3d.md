@@ -43,7 +43,32 @@ Sons: `whoosh-suave` no início do movimento e `impact-soft` quando a oclusão a
 i7-1260P (12 núcleos), 15,6 GB, Iris Xe, sem NVIDIA. O preset desenha um quadro em ~17 ms no navegador (prévia 540×960),
 então o gargalo do render é a captura de quadros do Chromium, não o 3D. Sem Blender: não precisou.
 
+## DTM: `dtm-3d` (ATM estalando)
+
+Mandíbula em perfil, ao lado do apresentador: abre e fecha em torno dos côndilos, com a translação condilar, e a articulação
+estala. Um anel marca o ponto no estalo e aparece o texto "Estalo na articulação". Pedido típico: *"animação da ATM
+estalando ao meu lado quando eu disser 'esse barulho'"* → `{"preset": "dtm-3d", "entra": {"palavra": "barulho"}}`.
+
+Parâmetros (todos em `valores`): `abertura_max` (graus), `translacao` (mm), `ciclos`, `velocidade`, `estalo` (`abertura`,
+`fechamento`, `ambos`, `nenhum`), `ponto_estalo` (fração da abertura em que estala), `crepitacao`, `destaque`, `rotulo`,
+`lado` (esquerdo/direito), `oscilacao`, `palavra_inicio`, `posicao`, `altura`, `tamanho`, `sair`.
+
+O que **não** mostra: o disco articular (o modelo é só osso). O estalo é representado pelo salto da mandíbula e pelo anel, e
+o som marca o momento; não é uma simulação biomecânica. Se você quiser o disco, precisa de um modelo ou desenho dele.
+
+### Sons (gerados do zero, sem amostra de terceiros)
+
+`ferramentas/sons_sinteticos.py` gera `crepitacao-atm` (papel amassado: rajadas curtas de ruído, mais densas no meio) e
+`estalo-atm` (clique seco com um pouco de corpo grave), grava em `biblioteca/sons/` e registra no `catalogo.json` com
+`origem`: "sintetizado (ferramentas/sons_sinteticos.py)". Licença: própria, do autor do repositório. Mesma semente, mesmo som.
+Não conferi o áudio de ouvido: só o nível (pico −3 dB) e a sincronia com o movimento. Ouça e diga se o timbre serve.
+
+## Catálogo
+
+`uv run ferramentas/animacoes.py <busca>` acha animações por tema ("ortognatica", "estalo", "dtm"); `--ver <id>` mostra os
+parâmetros e os padrões; `--json` serve ao Claude e ao app. Cada preset declara `temas` e um `pedido` de exemplo no JSON do topo.
+
 ## Ainda não existe
 
-Catálogo de outras animações (DTM, pericoronarite, carpule) e animação anatômica própria para elas: cada uma precisa de
+Pericoronarite (terceiro molar coberto por gengiva, placa e inflamação) e carpule girando (medo de anestesia): cada uma precisa de
 modelo 3D ou desenho próprio, com origem e licença registradas aqui.

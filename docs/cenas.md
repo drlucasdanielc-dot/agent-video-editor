@@ -11,6 +11,8 @@ uv run ferramentas/cena.py minha-cena/cena.json --quadro 4.2 # só o quadro da a
 Sai em `saida/<nome>-previa.mp4` ou `-final.mp4`, ao lado do JSON. Testes: `uv run ferramentas/teste_cena.py`.
 Exemplo completo: `docs/exemplos/cena-classe3.json`. Caminhos são relativos à pasta do JSON.
 
+Para escolher a animação: `uv run ferramentas/animacoes.py <tema>` (catálogo, com parâmetros e padrões).
+
 ## Campos
 
 | Campo | O que é |
@@ -38,6 +40,9 @@ Exemplo completo: `docs/exemplos/cena-classe3.json`. Caminhos são relativos à 
 - `acao`: a palavra em que a ação da animação acontece (na cirurgia, o início do movimento). A fala chega à animação já
   relativa ao começo dela.
 - `valores`: os campos do preset (para a cirurgia, ver `docs/animacoes-3d.md`). `posicao` na animação também vale.
+- `tela_cheia`: `true` faz a animação ocupar a tela toda: um fundo liso (`fundo_cor`, padrão `#0b1220`) cobre o apresentador com
+  entrada e saída suaves (a voz continua) e a animação fica grande e no centro (`posicao`, `altura` e `tamanho` em `valores` mandam,
+  se você quiser outro enquadramento). Sem `tela_cheia`, ela fica ao lado, por cima do apresentador.
 - `sons`: `true` usa os sons do preset (biblioteca/sons); `false` desliga; ou `{"movimento": {"som": "ui-whoosh", "volume": 0.5}}`.
 
 ## O que roda onde

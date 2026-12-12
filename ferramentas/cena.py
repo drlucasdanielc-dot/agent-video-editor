@@ -128,10 +128,15 @@ def planejar(cena: dict, duracao_video: float) -> list[dict]:
         valores = dict(a.get('valores', {}))
         if a.get('acao'):  # a palavra em que a ação da animação acontece (na cirurgia: o início do movimento)
             valores['palavra_cirurgia'] = a['acao']
+        cheia = bool(a.get('tela_cheia'))
+        if cheia:  # a animação ocupa a tela: grande e no centro, a menos que o criador diga outra coisa
+            for k, v in {'posicao': 'centro', 'altura': '0.5', 'tamanho': '1.7'}.items():
+                valores.setdefault(k, v)
         fala = [{'texto': p['texto'], 'ini': round(p['ini'] - t0, 3), 'fim': round(p['fim'] - t0, 3)}
                 for p in palavras if p['fim'] > t0 and p['ini'] < t0 + dur]
         plano.append({'preset': nome, 'nome': info.get('nome', nome), 't0': t0, 'duracao': dur, 'valores': valores, 'fala': fala,
-                      'sons': a.get('sons', True), 'posicao': a.get('posicao')})
+                      'sons': a.get('sons', True), 'posicao': a.get('posicao'),
+                      'tela_cheia': cheia, 'fundo_cor': a.get('fundo_cor', '#0b1220')})
     return plano
 
 
@@ -260,6 +265,11 @@ def compor(cena: dict, plano: list[dict], movs: list[Path], sons: list[list[dict
         f.append('[fundo][rec]overlay=shortest=1:format=auto[comp]')
         atual = 'comp'
     for j, (a, mov) in enumerate(zip(plano, movs)):
+        if a.get('tela_cheia'):  # um fundo liso que entra e sai suave por cima do apresentador (a voz segue)
+            i_c = entrada('-itsoffset', f'{a["t0"]:.3f}', '-f', 'lavfi', '-i', f'color=c={cor_ffmpeg(a["fundo_cor"])}:s={w}x{h}:r={fps}:d={a["duracao"]}')
+            f.append(f'[{i_c}:v]format=yuva420p,fade=t=in:st=0:d=0.35:alpha=1,fade=t=out:st={max(0.0, a["duracao"] - 0.35):.2f}:d=0.35:alpha=1[cx{j}]')
+            f.append(f'[{atual}][cx{j}]overlay=eof_action=pass:format=auto[ct{j}]')
+            atual = f'ct{j}'
         i_a = entrada('-itsoffset', f'{a["t0"]:.3f}', '-i', str(mov))
         f.append(f'[{atual}][{i_a}:v]overlay=eof_action=pass:format=auto[o{j}]')
         atual = f'o{j}'
@@ -359,6 +369,7 @@ def gerar(caminho_cena: Path, previa: bool = False, quadro: float | None = None)
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser(description='Gera uma cena a partir de um JSON.')
     ap.add_argument('cena', type=Path)
     ap.add_argument('--previa', action='store_true', help='metade da resolução, 15 quadros/s')
