@@ -56,13 +56,13 @@ const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(180, 260
 const rim = new THREE.DirectionalLight(0x9fc4ff, 1.1); rim.position.set(-300, 120, -260); scene.add(rim)
 const cam = new THREE.PerspectiveCamera(30, W / H, 10, 4000)
 const tam = num(C.tamanho, 1)
-const dist = 1250 / tam
+const dist = 1320 / tam
 cam.position.set(0, 0, dist)
 const visW = 2 * dist * Math.tan(THREE.MathUtils.degToRad(15)) * (W / H)
 const pos = norm(C.posicao || 'direita')
 const lado = pos === 'esquerda' ? -1 : pos === 'centro' ? 0 : 1
 const raiz = new THREE.Group(); scene.add(raiz)
-raiz.position.x = lado * visW * 0.2
+raiz.position.x = lado * visW * 0.17
 raiz.position.y = (0.5 - num(C.altura, 0.42)) * visW * (H / W)
 const giraGrupo = new THREE.Group(); raiz.add(giraGrupo)
 const centro = new THREE.Vector3(0, -15, 10) // meio da face e da mandíbula (o modelo é centrado no osso)

@@ -54,6 +54,9 @@ uv run ferramentas/render.py <slug> --final
 
 # Gerar previews de todos os presets de motion
 uv run ferramentas/render.py previas-motions
+
+# Cena: apresentador + animações presas às palavras (JSON + um comando; ver `docs/cenas.md`)
+uv run ferramentas/cena.py <cena.json> [--previa]
 ```
 
 Na tela de revisão, o botão **Enviar para o Claude** aplica os comentários pendentes numa sessão nova, sem passar pelo

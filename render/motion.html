@@ -3,7 +3,7 @@
   A página de um motion (SPEC §8.5): o preset de biblioteca/motions/presets/<id>.html num palco do tamanho do formato,
   com as fontes, o GSAP, os dados (MOTION) e o runtime. É o documento que o 18 montava no backend
   (backend/app/motions.py: documento, pagina_do_preset, _fragmento_video), aqui montado no navegador.
-    ?preset=<id>&formato=vertical|dividida&duracao=<s>&valores=<json>&fala=<json>[&exportacao=1]
+    ?preset=<id>&formato=vertical|dividida|horizontal&duracao=<s>&valores=<json>&fala=<json>[&exportacao=1]
     ?video=<id do banco>&formato=…&duracao=…[&exportacao=1]    um vídeo do banco ocupando o palco
     &tocar=1[&fundo=<id>]   toca sozinho em loop, cabendo na janela, com o fundo (o do preset) atrás: a galeria
   Quem manda no tempo é quem abre: window.__ir(t) e window.__sons() do runtime (render/motion/runtime.js).
@@ -14,7 +14,7 @@
 <script>
 (function () {
   var q = new URLSearchParams(location.search)
-  var FORMATOS = { vertical: [1080, 1920], dividida: [1080, 960], alto: [1080, 1344] } // tela cheia 9:16; tela dividida: a metade de cima; alto: os 70% de cima (o motion contínuo)
+  var FORMATOS = { vertical: [1080, 1920], dividida: [1080, 960], alto: [1080, 1344], horizontal: [1920, 1080] } // tela cheia 9:16; tela dividida: a metade de cima; alto: os 70% de cima (o motion contínuo)
   var HERDADOS = ['tipo', 'formato', 'largura', 'altura', 'arquivo', 'proxy', 'cortes'] // o que um trecho herda (banco.py)
   // do 18: inserts/Fundo.tsx (FUNDOS), para a galeria
   var FUNDOS = {

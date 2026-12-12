@@ -1,0 +1,20 @@
+{
+  "nome": "classe3-exemplo",
+  "video": "ator.mp4",
+  "transcricao": "transcricao.json",
+  "formato": "9:16",
+  "recorte": {"metodo": "chroma", "cor": "#00b140", "similaridade": 0.12, "mistura": 0.1},
+  "fundo": {"tipo": "cor", "cor": "#14233b"},
+  "imagem": {"nitidez": 0.4, "ruido": 2, "estabilizar": false},
+  "animacoes": [
+    {
+      "preset": "osteotomia-3d",
+      "entra": {"palavra": "crânio", "antes": 0.3},
+      "acao": "devolver",
+      "duracao": 7.5,
+      "valores": {"tipo": "classe3", "posicao": "direita"}
+    }
+  ],
+  "legenda": {"ligada": true},
+  "trilha": {"arquivo": "trilha.mp3", "volume": 0.12}
+}
