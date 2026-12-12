@@ -213,6 +213,12 @@ def cor_ffmpeg(c: str) -> str:
     return '0x' + c.lstrip('#')
 
 
+def aquecer(calor: float) -> str:
+    """Puxa a imagem para o quente (0 = nada, 1 = bastante), para o apresentador casar com um cenário de luz amarela."""
+    k = max(-1.0, min(1.0, calor))
+    return f'colorbalance=rs={0.08 * k:.3f}:bs={-0.08 * k:.3f}:rm={0.12 * k:.3f}:bm={-0.12 * k:.3f}:rh={0.05 * k:.3f}:bh={-0.06 * k:.3f}'
+
+
 def compor(cena: dict, plano: list[dict], movs: list[Path], sons: list[list[dict]], previa: bool, saida: Path, duracao: float,
            info_video: dict, trab: Path) -> None:
     W, H = (1920, 1080) if cena['formato'] == '16:9' else (1080, 1920)
@@ -246,6 +252,10 @@ def compor(cena: dict, plano: list[dict], movs: list[Path], sons: list[list[dict
         cadeia.append(f'eq=brightness={float(img.get("brilho", 0))}:contrast={float(img.get("contraste", 1))}:saturation={float(img.get("saturacao", 1))}')
     f.append(f'[{i_ator}:v]' + ','.join(cadeia) + '[ator]')
     atual = 'ator'
+    calor = float(img.get('calor') or 0)
+    if calor and metodo == 'nenhum':
+        f.append(f'[ator]{aquecer(calor)}[atorq]')
+        atual = 'atorq'
     if metodo != 'nenhum':
         if metodo == 'chroma':
             f.append(f'[{atual}]chromakey={cor_ffmpeg(rec.get("cor", "#00ff00"))}:{float(rec.get("similaridade", 0.12))}:{float(rec.get("mistura", 0.08))},format=rgba[rec]')
@@ -267,7 +277,9 @@ def compor(cena: dict, plano: list[dict], movs: list[Path], sons: list[list[dict
         else:
             i_f = entrada('-f', 'lavfi', '-i', f'color=c={cor_ffmpeg(fundo.get("cor", "#0b1220"))}:s={w}x{h}:r={fps}')
         f.append(f'[{i_f}:v]fps={fps},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}[fundo]')
-        f.append('[fundo][rec]overlay=shortest=1:format=auto[comp]')
+        if calor:  # aquece só o apresentador, depois do recorte (o chroma vê a cor original)
+            f.append(f'[rec]{aquecer(calor)}[recq]')
+        f.append(f'[fundo]{"[recq]" if calor else "[rec]"}overlay=shortest=1:format=auto[comp]')
         atual = 'comp'
     for j, (a, mov) in enumerate(zip(plano, movs)):
         if a.get('tela_cheia'):  # um fundo liso que entra e sai suave por cima do apresentador (a voz segue)

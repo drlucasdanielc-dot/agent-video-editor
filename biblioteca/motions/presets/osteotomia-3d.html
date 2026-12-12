@@ -50,10 +50,11 @@ document.body.insertBefore(renderer.domElement, document.body.firstChild)
 const scene = new THREE.Scene()
 const pm = new THREE.PMREMGenerator(renderer)
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
-scene.environmentIntensity = 0.55
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.55))
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(180, 260, 420); scene.add(key)
-const rim = new THREE.DirectionalLight(0x9fc4ff, 1.1); rim.position.set(-300, 120, -260); scene.add(rim)
+scene.environmentIntensity = 0.3
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3440, 0.35))
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(180, 260, 420); scene.add(key)
+const rim = new THREE.DirectionalLight(0x9fc4ff, 0.6); rim.position.set(-300, 120, -260); scene.add(rim)
 const cam = new THREE.PerspectiveCamera(30, W / H, 10, 4000)
 const tam = num(C.tamanho, 1)
 const dist = 1320 / tam
@@ -94,7 +95,7 @@ function pivoMandibula(g) {
   for (let i = 0; i < p.count; i++) if (p.getY(i) > yMax - 8) { s.x += p.getX(i); s.y += p.getY(i); s.z += p.getZ(i); n++ }
   return s.divideScalar(Math.max(n, 1)).setX(0)
 }
-const osso = new THREE.Color(0xe9e2d0), tMx = new THREE.Color(0xf0c987), tMd = new THREE.Color(0x8fc3f0)
+const osso = new THREE.Color(0xd6c9aa), tMx = new THREE.Color(0xf0c987), tMd = new THREE.Color(0x8fc3f0)
 function peca(g, pivo, cor) {
   const geo = g.clone().translate(-pivo.x, -pivo.y, -pivo.z)
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: cor.clone(), roughness: 0.5, metalness: 0, side: THREE.DoubleSide }))

@@ -43,6 +43,8 @@ Para escolher a animação: `uv run ferramentas/animacoes.py <tema>` (catálogo,
 - `recorte.metodo`: `nenhum`, `chroma` (pano de cor uniforme), `mascara` (máscara pronta) ou `rvm` (recorte automático da pessoa, sem
   pano verde, com cabelo e mãos; `ferramentas/mascara.py`). O `rvm` leva cerca de 1 s por segundo de vídeo na primeira vez e
   guarda a máscara em `saida/.mascaras/`, então prévia, final e novas rodadas da mesma cena não recalculam.
+- `imagem.calor`: de 0 a 1, aquece só o apresentador para casar com um cenário de luz amarela. Cenários prontos ficam em
+  `biblioteca/cenarios/` (fora do git), com a origem em `ORIGEM.md`.
 - `tela_cheia`: `true` faz a animação ocupar a tela toda: um fundo liso (`fundo_cor`, padrão `#0b1220`) cobre o apresentador com
   entrada e saída suaves (a voz continua) e a animação fica grande e no centro (`posicao`, `altura` e `tamanho` em `valores` mandam,
   se você quiser outro enquadramento). Sem `tela_cheia`, ela fica ao lado, por cima do apresentador.

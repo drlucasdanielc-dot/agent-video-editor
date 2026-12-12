@@ -1,0 +1,185 @@
+<script type="application/json" id="preset">{"nome": "Carpule: tubete, fileira de anestésicos ou seringa (3D)", "descricao": "Tubete anestésico realista (vidro, tampa de alumínio, rótulo na vertical com faixa colorida, êmbolo), sem marca, ou a seringa carpule em inox com o tubete na janela, girando devagar ao lado do apresentador. Para falar de anestesia ou medo de anestesia.", "temas": ["anestesia", "medo de anestesia", "carpule", "tubete", "seringa carpule", "lidocaina", "mepivacaina", "dor", "ansiedade", "agulha"], "pedido": "a carpule girando ao meu lado quando eu disser 'anestesia'", "fundo": "", "duracao": 6.0, "sons": {"entrada": {"rotulo": "Entrada suave", "som": "whoosh-suave", "intensidade": "baixo"}}}</script>
+<script type="application/json" id="campos">{"mostrar": {"tipo": "texto", "rotulo": "O que aparece: tubete, varios (os cinco anestésicos lado a lado) ou seringa", "padrao": "tubete"}, "nome": {"tipo": "texto", "rotulo": "Nome no rótulo", "padrao": "MEPIVACAÍNA 2%"}, "linha1": {"tipo": "texto", "rotulo": "Segunda linha do rótulo", "padrao": "epinefrina 1:100.000"}, "linha2": {"tipo": "texto", "rotulo": "Terceira linha do rótulo", "padrao": "36 mg + 18 µg / carpule"}, "destaque": {"tipo": "texto", "rotulo": "No modo varios: qual se destaca (lidocaina, articaina, mepivacaina, prilocaina; vazio = nenhum)", "padrao": ""}, "palavra_destaque": {"tipo": "texto", "rotulo": "Palavra da fala em que o destaque acontece (vazio = 2 s)", "padrao": ""}, "cor_faixa": {"tipo": "texto", "rotulo": "Cor da faixa", "padrao": "#80570f"}, "frase": {"tipo": "texto", "rotulo": "Frase embaixo (vazio = nenhuma)", "padrao": ""}, "giro": {"tipo": "texto", "rotulo": "Velocidade do giro em graus por segundo", "padrao": "36"}, "inclinacao": {"tipo": "texto", "rotulo": "Inclinação em graus (vazio = 12 no tubete, 38 na seringa)", "padrao": ""}, "posicao": {"tipo": "texto", "rotulo": "Onde fica: direita, esquerda ou centro", "padrao": "direita"}, "altura": {"tipo": "texto", "rotulo": "Altura na tela, de 0 (topo) a 1 (base); vazio = 0.4, ou 0.25 na fileira", "padrao": ""}, "tamanho": {"tipo": "texto", "rotulo": "Tamanho (1 = padrão)", "padrao": "1"}, "sair": {"tipo": "texto", "rotulo": "Sair de cena no fim: sim ou nao", "padrao": "sim"}}</script>
+<style>
+  #frase { position: absolute; width: 600px; text-align: center; opacity: 0; font: 600 40px/1.25 "SF Pro", system-ui, sans-serif; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+</style>
+<div id="frase"></div>
+<script type="importmap">{"imports": {"three": "/render/motion/three/three.module.min.js", "three/addons/": "/render/motion/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+
+const D = MOTION.duracao, C = MOTION.campos
+const W = MOTION.largura || 1080, H = MOTION.altura || 1920
+const num = (v, p) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : p }
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const ease = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (t * (t * 6 - 15) + 10))
+const frase = document.getElementById('frase'), palco = frase.parentNode
+const modo = norm(C.mostrar || 'tubete')
+const comSeringa = modo === 'seringa', varios = modo === 'varios'
+
+const pr = MOTION.pr || Math.min(2, devicePixelRatio || 1)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(pr); renderer.setSize(W, H); renderer.setClearColor(0x000000, 0)
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.72
+renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+palco.insertBefore(renderer.domElement, frase)
+const scene = new THREE.Scene()
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.02).texture
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(250, 300, 350); scene.add(key)
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-350, -60, -200); scene.add(rim)
+
+const tam = num(C.tamanho, 1)
+const cam = new THREE.PerspectiveCamera(30, W / H, 10, 4000)
+const dist = 1320; cam.position.set(0, 0, dist)
+const visW = 2 * dist * Math.tan(THREE.MathUtils.degToRad(15)) * (W / H)
+const pos = norm(C.posicao || 'direita')
+const lado = pos === 'esquerda' ? -1 : pos === 'centro' ? 0 : 1
+const altura = num(C.altura, varios ? 0.25 : 0.4)
+const raiz = new THREE.Group(); scene.add(raiz)
+raiz.position.set(lado * visW * 0.22, (0.5 - altura) * visW * (H / W), 0)
+const inclina = new THREE.Group(); raiz.add(inclina)
+const peca = new THREE.Group(); inclina.add(peca)
+
+// ---- materiais (desenho próprio, sem marca)
+const inox = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 1, roughness: 0.2, side: THREE.DoubleSide })
+const fosco = new THREE.MeshStandardMaterial({ color: 0xc4c9cf, metalness: 1, roughness: 0.45 })
+const aluminio = new THREE.MeshStandardMaterial({ color: 0xaeb2b6, metalness: 0.9, roughness: 0.4 })
+const borrachaCinza = new THREE.MeshStandardMaterial({ color: 0x8b847c, roughness: 0.7 })
+const borrachaEscura = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 0.75 })
+const vidro = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x6f8795, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false })
+const brilho = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false })
+const liquido = new THREE.MeshStandardMaterial({ color: 0xeaf4f8, transparent: true, opacity: 0.14, roughness: 0.1, depthWrite: false })
+const em = (grupo, geo, mat, y, ordem = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.renderOrder = ordem; grupo.add(m); return m }
+const tubo = (g, r1, r2, h, mat, y, aberto = false, ordem = 0) => em(g, new THREE.CylinderGeometry(r1, r2, h, 72, 1, aberto), mat, y, ordem)
+const anel = (g, r, esp, y, mat) => { const m = em(g, new THREE.TorusGeometry(r, esp, 16, 72), mat, y); m.rotation.x = Math.PI / 2; return m }
+
+// ---- o rótulo: texto na vertical, lido de cima para baixo, repetido dos dois lados
+function rotulo(nome, linha1, linha2, cor) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1500
+  const g = cv.getContext('2d')
+  g.fillStyle = 'rgba(172,176,181,0.98)'; g.fillRect(0, 0, 1024, 1500)
+  g.fillStyle = cor; g.fillRect(0, 1370, 1024, 100)
+  g.fillStyle = '#0a1038'
+  for (const x of [256, 768]) {
+    g.save(); g.translate(x, 60); g.rotate(Math.PI / 2)
+    const cabe = (txt, peso, px, y) => { g.font = `${peso} ${px}px Arial, sans-serif`; const l = g.measureText(txt).width; if (l > 1260) g.font = `${peso} ${Math.floor(px * 1260 / l)}px Arial, sans-serif`; g.fillText(txt, 0, y) }
+    cabe(nome, 'bold', 150, -40)
+    cabe(linha1, 'bold', 84, 62)
+    cabe(linha2, 'bold', 84, 156)
+    g.restore()
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8
+  return tex
+}
+// o tubete: eixo em Y, tampa de alumínio em cima e êmbolo de borracha embaixo (altura ~290, raio 19)
+const PADRAO = { nome: C.nome || '', linha1: C.linha1 || '', linha2: C.linha2 || '', cor: C.cor_faixa || '#80570f' }
+function tubete(dados = PADRAO) {
+  const g = new THREE.Group()
+  // vidro: corpo, ombro e gargalo, em um perfil só; o segundo, aditivo, dá os reflexos
+  const perfil = [[18.6, -140], [19, -136], [19, 92], [18, 100], [14.5, 106], [14.5, 116], [16.5, 120]].map(p => new THREE.Vector2(p[0], p[1]))
+  const casco = new THREE.LatheGeometry(perfil, 72)
+  em(g, casco, vidro, 0, 3)
+  tubo(g, 17.6, 17.6, 176, liquido, -2, false, 2)
+  // rótulo
+  const faixa = em(g, new THREE.CylinderGeometry(19.15, 19.15, 172, 96, 1, true),
+    new THREE.MeshStandardMaterial({ map: rotulo(dados.nome, dados.linha1, dados.linha2, dados.cor), transparent: true, roughness: 0.8, envMapIntensity: 0.3 }), -10, 1)
+  faixa.rotation.y = -Math.PI / 2
+  // êmbolo, com os três anéis de vedação
+  tubo(g, 17.4, 17.4, 40, borrachaCinza, -119)
+  for (const y of [-135, -119, -103]) anel(g, 17.2, 1.3, y, borrachaCinza)
+  // tampa de alumínio com o diafragma de borracha
+  tubo(g, 18, 18, 26, aluminio, 132)
+  anel(g, 16.6, 1.6, 145, aluminio); anel(g, 17.4, 1.2, 119.5, aluminio)
+  tubo(g, 9, 9, 3, borrachaEscura, 146)
+  return g
+}
+
+// ---- a seringa carpule, com o tubete dentro (ponta em cima, apoio do polegar embaixo)
+function seringa() {
+  const g = new THREE.Group()
+  tubo(g, 9, 9, 30, inox, 292)
+  for (let i = 0; i < 6; i++) anel(g, 9, 1.7, 281 + i * 4.6, inox)
+  tubo(g, 12, 26, 14, inox, 270)
+  tubo(g, 28, 28, 26, inox, 250); anel(g, 27, 2.2, 263, inox); anel(g, 27, 2.2, 237, inox)
+  // corpo com janela dos dois lados
+  const abre = 2.0
+  for (const ini of [abre / 2, Math.PI + abre / 2]) em(g, new THREE.CylinderGeometry(28, 28, 176, 72, 1, true, ini, Math.PI - abre), inox, 149)
+  for (const c of [abre / 2, Math.PI - abre / 2, Math.PI + abre / 2, -abre / 2]) { const v = tubo(g, 2, 2, 176, inox, 149); v.position.x = 28 * Math.sin(c); v.position.z = 28 * Math.cos(c) }
+  tubo(g, 28, 28, 22, inox, 50); anel(g, 28, 2.2, 61, inox); anel(g, 28, 2.2, 237, inox)
+  const t = tubete(); t.scale.set(1.12, 0.68, 1.12); t.position.y = 140; g.add(t)
+  // colar de engate
+  tubo(g, 31, 31, 20, inox, 28); tubo(g, 25, 25, 16, inox, 10); tubo(g, 33, 33, 20, inox, -8)
+  anel(g, 31, 2.5, 38, inox); anel(g, 31, 2.5, 18, inox); anel(g, 33, 2.5, 2, inox); anel(g, 33, 2.5, -18, inox)
+  // asas dos dedos, disco serrilhado, haste e apoio do polegar
+  const chapa = (forma, esp) => { const x = new THREE.ExtrudeGeometry(forma, { depth: esp, bevelEnabled: true, bevelThickness: 4, bevelSize: 4, bevelSegments: 5, curveSegments: 40 }); x.translate(0, 0, -esp / 2); return x }
+  const asa = new THREE.Shape()
+  asa.moveTo(24, -20); asa.bezierCurveTo(55, -26, 80, -18, 103, 8); asa.bezierCurveTo(116, 20, 124, 4, 116, -10)
+  asa.bezierCurveTo(96, -42, 60, -48, 24, -40); asa.closePath()
+  for (const a of [0, Math.PI]) em(g, chapa(asa, 12), inox, 0).rotation.y = a
+  tubo(g, 27, 27, 26, fosco, -52)
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; const d = tubo(g, 1.6, 1.6, 26, inox, -52); d.position.x = 27 * Math.sin(a); d.position.z = 27 * Math.cos(a) }
+  tubo(g, 10, 10, 160, inox, -144); tubo(g, 15, 10, 22, inox, -232); anel(g, 12, 2.5, -214, inox)
+  const apoio = new THREE.Shape()
+  apoio.moveTo(-82, -250); apoio.bezierCurveTo(-76, -272, -40, -262, 0, -238); apoio.bezierCurveTo(40, -262, 76, -272, 82, -250)
+  apoio.bezierCurveTo(88, -236, 74, -232, 64, -238); apoio.bezierCurveTo(36, -240, 20, -222, 0, -222)
+  apoio.bezierCurveTo(-20, -222, -36, -240, -64, -238); apoio.bezierCurveTo(-74, -232, -88, -236, -82, -250)
+  em(g, chapa(apoio, 16), inox, 0)
+  g.position.y = -14
+  return g
+}
+
+const FILEIRA = [
+  { nome: 'LIDOCAÍNA 2%', linha1: 'epinefrina 1:100.000', linha2: '36 mg + 18 µg / carpule', cor: '#23308c' },
+  { nome: 'ARTICAÍNA 4%', linha1: 'epinefrina 1:100.000', linha2: '72 mg + 18 µg / carpule', cor: '#b7bd2c' },
+  { nome: 'MEPIVACAÍNA 2%', linha1: 'epinefrina 1:100.000', linha2: '36 mg + 18 µg / carpule', cor: '#80570f' },
+  { nome: 'MEPIVACAÍNA 3%', linha1: 'sem vasoconstritor', linha2: '54 mg / carpule', cor: '#35a878' },
+  { nome: 'PRILOCAÍNA 3%', linha1: 'felipressina 0,03 UI/mL', linha2: '54 mg / carpule', cor: '#4a9bd6' },
+]
+const fileira = []
+if (varios) FILEIRA.forEach((d, i) => { const g = tubete(d); g.position.x = (i - 2) * 68; peca.add(g); fileira.push(g) })
+else peca.add(comSeringa ? seringa() : tubete())
+const escala = comSeringa ? 0.4 : varios ? 0.9 : 0.8
+if (varios) raiz.position.x = 0
+const alvo = norm(C.destaque || '')
+const escolhido = alvo ? FILEIRA.findIndex(d => norm(d.nome).includes(alvo)) : -1
+const palavra = C.palavra_destaque && (MOTION.fala || []).find(p => norm(p.texto) === norm(C.palavra_destaque))
+const tDestaque = Math.min(palavra ? palavra.ini : 2, D - 1.2)
+// os brilhos do vidro ficam parados em relação à câmera (não giram com o rótulo)
+const brilhos = (onde) => { for (const [ang, larg] of [[-0.85, 0.1], [0.95, 0.05]]) em(onde, new THREE.CylinderGeometry(19.4, 19.4, 224, 12, 1, true, ang, larg), brilho, -12, 5) }
+if (varios) fileira.forEach(brilhos)
+else if (!comSeringa) brilhos(inclina)
+const cx = W * (0.5 + lado * 0.22), cy = H * altura
+frase.textContent = C.frase || ''
+frase.style.left = `${Math.max(300, Math.min(W - 300, cx)) - 300}px`
+frase.style.top = `${cy + 380 * tam}px`
+
+const giro = num(C.giro, 36), incl = THREE.MathUtils.degToRad(num(C.inclinacao, comSeringa ? 38 : varios ? 0 : 12)), sai = norm(C.sair || 'sim') !== 'nao'
+
+function desenha(t) {
+  const e = ease(t / 0.9)
+  const vis = ease(t / 0.5) * (sai ? 1 - ease((t - (D - 0.6)) / 0.6) : 1)
+  inclina.rotation.z = incl * (lado === -1 ? -1 : 1) + 0.025 * Math.sin(t * 1.2)
+  inclina.rotation.x = 0.14
+  inclina.position.y = 5 * Math.sin(t * 1.4)
+  if (varios) {  // em fileira: cada um entra em sequência e balança de leve, com o rótulo de frente
+    fileira.forEach((g, i) => {
+      const chega = ease((t - i * 0.12) / 0.7), d = i === escolhido ? ease((t - tDestaque) / 0.6) : 0
+      const apaga = escolhido >= 0 ? ease((t - tDestaque) / 0.6) : 0
+      g.rotation.y = 0.28 * Math.sin(t * 0.9 + i)
+      g.position.y = -60 * (1 - chega) + 26 * d
+      g.scale.setScalar(Math.max(0.001, chega) * (1 + 0.22 * d - (i === escolhido ? 0 : 0.1 * apaga)))
+    })
+  } else peca.rotation.y = THREE.MathUtils.degToRad(giro * t) - 0.6
+  raiz.scale.setScalar(escala * tam * (0.82 + 0.18 * e))
+  renderer.domElement.style.opacity = vis
+  frase.style.opacity = C.frase ? ease((t - 1.2) / 0.45) * vis : 0
+  renderer.render(scene, cam)
+}
+
+const tl = gsap.timeline({ paused: true })
+tl.to({}, { duration: D })
+motion.aCada(desenha)
+motion.som('entrada', 0.05, 0.8)
+motion.pronto(tl)
+</script>

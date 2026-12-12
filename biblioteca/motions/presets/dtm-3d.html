@@ -66,10 +66,11 @@ renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height
 document.body.insertBefore(renderer.domElement, document.body.firstChild)
 const scene = new THREE.Scene()
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
-scene.environmentIntensity = 0.55
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.55))
-const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(180, 260, 420); scene.add(key)
-const rim = new THREE.DirectionalLight(0x9fc4ff, 1.1); rim.position.set(-300, 120, -260); scene.add(rim)
+scene.environmentIntensity = 0.3
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3440, 0.35))
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(180, 260, 420); scene.add(key)
+const rim = new THREE.DirectionalLight(0x9fc4ff, 0.6); rim.position.set(-300, 120, -260); scene.add(rim)
 const cam = new THREE.PerspectiveCamera(30, W / H, 10, 4000)
 const tam = num(C.tamanho, 1.15)
 const dist = 1320 / tam
@@ -101,7 +102,7 @@ function pivoMandibula(g, sinal) { // os côndilos: o ponto mais alto; sinal 0 =
   s.divideScalar(Math.max(n, 1)); if (sinal === 0) s.x = 0
   return s
 }
-const osso = new THREE.Color(0xe9e2d0), tint = new THREE.Color(0x8fc3f0)
+const osso = new THREE.Color(0xd6c9aa), tint = new THREE.Color(0x8fc3f0)
 const mat = () => new THREE.MeshStandardMaterial({ color: osso.clone(), roughness: 0.5, side: THREE.DoubleSide })
 const mx = new THREE.Mesh(gMx, mat()); rotulo.add(mx)
 const pivo = pivoMandibula(gMd, 0)

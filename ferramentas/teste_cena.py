@@ -97,6 +97,10 @@ class Configuracao(unittest.TestCase):
         pronta.write_bytes(b'm')
         self.assertEqual(cena.mascara_rvm({'video': str(v)}, 3.0, 5.0, pasta), pronta)
 
+    def test_calor_aquece_sem_passar_do_limite(self):
+        self.assertIn('rm=0.072', cena.aquecer(0.6))
+        self.assertEqual(cena.aquecer(5), cena.aquecer(1))
+
     def test_erros_claros(self):
         with self.assertRaises(ValueError):
             cena.planejar(cena.ler_cena(cena_json(self.p, animacoes=[{'preset': 'nao-existe'}])), 5)

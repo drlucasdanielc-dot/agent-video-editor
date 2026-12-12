@@ -91,7 +91,7 @@ No Windows, o ícone **Editor de Reels** da área de trabalho abre o app sem ter
 Cada preset em `biblioteca/motions/presets/` é um efeito visual animado (HTML + GSAP, canvas 1080×1920 transparente).
 Campos configuráveis declarados no JSON `id="campos"` de cada arquivo.
 
-Presets atuais (25):
+Presets atuais:
 - **chamada-recebida** — card de chamada iPhone entrando pela base
 - **comentario-tela** — card de comentário YouTube/Instagram
 - **teclado-celular** — teclado celular digita texto
@@ -117,6 +117,7 @@ Presets atuais (25):
 - **site** — mockup de site
 - **passo** — numeração de passo
 - **sessoes-cirurgia** — sessões de cirurgia (odontologia)
+- **carpule-3d** — tubete de anestésico, fileira dos cinco anestésicos ou seringa carpule em 3D
 - **dtm-3d** — mandíbula 3D abrindo e fechando, com estalo e crepitação (`docs/animacoes-3d.md`)
 - **osteotomia-3d** — crânio 3D que gira e simula a cirurgia ortognática (maxila/mandíbula em mm e graus; ver `docs/animacoes-3d.md`)
 

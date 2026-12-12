@@ -68,7 +68,15 @@ Não conferi o áudio de ouvido: só o nível (pico −3 dB) e a sincronia com o
 `uv run ferramentas/animacoes.py <busca>` acha animações por tema ("ortognatica", "estalo", "dtm"); `--ver <id>` mostra os
 parâmetros e os padrões; `--json` serve ao Claude e ao app. Cada preset declara `temas` e um `pedido` de exemplo no JSON do topo.
 
+## Carpule: `carpule-3d`
+
+Três versões no parâmetro `mostrar`: `tubete` (um tubete realista girando ao lado), `varios` (os cinco anestésicos em fileira,
+cada um com a sua faixa de cor; `destaque` + `palavra_destaque` levantam um deles na palavra da fala) e `seringa` (a seringa
+carpule em inox com o tubete na janela). Sem marca de fabricante. Desenho próprio (geometria no preset); as referências de
+estilo foram mostradas pelo autor e não estão no repositório. Os valores dos rótulos são parâmetros ou fixos na fileira:
+**confira concentrações e doses** antes de publicar.
+
 ## Ainda não existe
 
-Pericoronarite (terceiro molar coberto por gengiva, placa e inflamação) e carpule girando (medo de anestesia): cada uma precisa de
-modelo 3D ou desenho próprio, com origem e licença registradas aqui.
+Pericoronarite (terceiro molar coberto por gengiva, placa e inflamação): a primeira versão foi reprovada pelo autor;
+refazer a partir de uma referência visual aprovada antes de animar.
