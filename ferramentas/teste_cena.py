@@ -85,6 +85,18 @@ class Configuracao(unittest.TestCase):
         self.assertEqual(a['valores']['posicao'], 'centro')
         self.assertEqual(a['valores']['tamanho'], '2')
 
+    def test_mascara_rvm_reaproveita_a_ja_calculada(self):
+        import hashlib
+        v = Path(self.p) / 'bruto-falso.mp4'
+        v.write_bytes(b'x')
+        st = v.stat()
+        chave = hashlib.sha1(f'{v.resolve()}|{st.st_size}|{st.st_mtime_ns}|3.0|5.000'.encode()).hexdigest()[:12]
+        pasta = Path(self.p) / 'saida'
+        (pasta / '.mascaras').mkdir(parents=True)
+        pronta = pasta / '.mascaras' / f'{chave}.mp4'
+        pronta.write_bytes(b'm')
+        self.assertEqual(cena.mascara_rvm({'video': str(v)}, 3.0, 5.0, pasta), pronta)
+
     def test_erros_claros(self):
         with self.assertRaises(ValueError):
             cena.planejar(cena.ler_cena(cena_json(self.p, animacoes=[{'preset': 'nao-existe'}])), 5)

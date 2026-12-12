@@ -15,6 +15,7 @@ O que faz: enquadra o vídeo (9:16 ou 16:9), trata a imagem (ruído, nitidez, co
 (biblioteca/sons) e a trilha, e queima a legenda em português. Os originais nunca são alterados.
 """
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -252,8 +253,12 @@ def compor(cena: dict, plano: list[dict], movs: list[Path], sons: list[list[dict
             i_m = entrada('-ss', str(ini_video), '-t', str(duracao), '-i', rec['mascara'])
             f.append(f'[{i_m}:v]fps={fps},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}:(iw-{w})*{enq}:(ih-{h})/2,format=gray[m]')
             f.append(f'[{atual}]format=rgba[ar];[ar][m]alphamerge[rec]')
+        elif metodo == 'rvm':  # a máscara já vem cortada no trecho (quadro 0 = início)
+            i_m = entrada('-i', rec['mascara_rvm'])
+            f.append(f'[{i_m}:v]fps={fps},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}:(iw-{w})*{enq}:(ih-{h})/2,format=gray[m]')
+            f.append(f'[{atual}]format=rgba[ar];[ar][m]alphamerge[rec]')
         else:
-            raise ValueError('"recorte.metodo" é nenhum, chroma ou mascara.')
+            raise ValueError('"recorte.metodo" é nenhum, chroma, mascara ou rvm.')
         tipo = fundo.get('tipo', 'cor')
         if tipo == 'imagem':
             i_f = entrada('-loop', '1', '-framerate', str(fps), '-i', fundo['arquivo'])
@@ -324,6 +329,24 @@ def preset_sons(preset: str) -> dict:
     return preset_info(preset).get('sons', {})
 
 
+def mascara_rvm(cena: dict, ini: float, duracao: float, saida_dir: Path) -> Path:
+    """A máscara automática (RVM) do trecho, guardada em saida/.mascaras: prévia e final, e qualquer rodada nova, reaproveitam."""
+    v = Path(cena['video'])
+    st = v.stat()
+    chave = hashlib.sha1(f'{v.resolve()}|{st.st_size}|{st.st_mtime_ns}|{ini}|{duracao:.3f}'.encode()).hexdigest()[:12]
+    destino = saida_dir / '.mascaras' / f'{chave}.mp4'
+    if destino.exists():
+        print('Recorte automático: reaproveitando a máscara já calculada.', flush=True)
+        return destino
+    print('Recorte automático (RVM): calculando a máscara, leva cerca de 1 s por segundo de vídeo…', flush=True)
+    r = subprocess.run(['uv', 'run', str(Path(__file__).with_name('mascara.py')), str(v), str(destino), '--inicio', str(ini),
+                        '--duracao', f'{duracao:.3f}'], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode or not destino.exists():
+        destino.unlink(missing_ok=True)
+        raise ValueError('O recorte automático falhou: ' + ((r.stderr or r.stdout).strip().splitlines() or ['sem detalhe'])[-1])
+    return destino
+
+
 # ---------------------------------------------------------------- o comando
 
 def gerar(caminho_cena: Path, previa: bool = False, quadro: float | None = None) -> Path:
@@ -358,6 +381,8 @@ def gerar(caminho_cena: Path, previa: bool = False, quadro: float | None = None)
                 movs.append(mov)
             if quadro is not None:
                 return saida_dir
+            if (cena.get('recorte') or {}).get('metodo') == 'rvm':
+                cena['recorte']['mascara_rvm'] = str(mascara_rvm(cena, ini, duracao, saida_dir))
             saida = saida_dir / f'{cena["_nome"]}-{"previa" if previa else "final"}.mp4'
             print('Compondo (fundo, apresentador, animações, sons, legenda)…', flush=True)
             compor(cena, plano, movs, sons, previa, saida, duracao, info, trab)

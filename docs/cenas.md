@@ -21,7 +21,7 @@ Para escolher a animação: `uv run ferramentas/animacoes.py <tema>` (catálogo,
 | `transcricao` | JSON com `palavras: [{texto, inicio, fim}]` (o `transcricao.json` do editor serve). Necessária se algo usa palavra |
 | `formato` | `9:16` (padrão) ou `16:9` |
 | `enquadramento` | `{"x": 0.5}`: onde cortar um vídeo de outra proporção (0 esquerda, 1 direita) |
-| `recorte` | `{"metodo": "nenhum"\|"chroma"\|"mascara"}`. Chroma: `cor`, `similaridade`, `mistura`. Máscara: `mascara` = vídeo em tons de cinza (o do `recorte.py`, branco = pessoa) |
+| `recorte` | `{"metodo": "nenhum"\|"chroma"\|"mascara"\|"rvm"}`. Chroma: `cor`, `similaridade`, `mistura`. Máscara: `mascara` = vídeo em tons de cinza (o do `recorte.py`, branco = pessoa) |
 | `fundo` | só com recorte: `{"tipo": "cor"\|"imagem"\|"video", "cor" ou "arquivo"}` |
 | `imagem` | `nitidez`, `ruido` (força), `estabilizar` (true = leve), `brilho`, `contraste`, `saturacao` |
 | `animacoes` | lista (abaixo) |
@@ -40,6 +40,9 @@ Para escolher a animação: `uv run ferramentas/animacoes.py <tema>` (catálogo,
 - `acao`: a palavra em que a ação da animação acontece (na cirurgia, o início do movimento). A fala chega à animação já
   relativa ao começo dela.
 - `valores`: os campos do preset (para a cirurgia, ver `docs/animacoes-3d.md`). `posicao` na animação também vale.
+- `recorte.metodo`: `nenhum`, `chroma` (pano de cor uniforme), `mascara` (máscara pronta) ou `rvm` (recorte automático da pessoa, sem
+  pano verde, com cabelo e mãos; `ferramentas/mascara.py`). O `rvm` leva cerca de 1 s por segundo de vídeo na primeira vez e
+  guarda a máscara em `saida/.mascaras/`, então prévia, final e novas rodadas da mesma cena não recalculam.
 - `tela_cheia`: `true` faz a animação ocupar a tela toda: um fundo liso (`fundo_cor`, padrão `#0b1220`) cobre o apresentador com
   entrada e saída suaves (a voz continua) e a animação fica grande e no centro (`posicao`, `altura` e `tamanho` em `valores` mandam,
   se você quiser outro enquadramento). Sem `tela_cheia`, ela fica ao lado, por cima do apresentador.
@@ -52,6 +55,6 @@ Medido numa cena fictícia de 12 s (i7-1260P, sem NVIDIA): prévia ~19 s, final 
 
 ## Limites conhecidos
 
-- Chroma exige fundo verde uniforme. Para fundo comum, gere a máscara com o `recorte.py`/RVM e use `"metodo": "mascara"`.
+- Chroma exige fundo verde uniforme. Para fundo comum, use `"metodo": "rvm"` (recorte automático; confira cabelo e mãos na prévia).
 - A estabilização é o `deshake` (leve); para tremor forte, estabilize antes.
 - Não faz cortes de fala nem transições: para isso use o fluxo de Reels do editor.
