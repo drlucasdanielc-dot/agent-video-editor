@@ -38,6 +38,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from base import CANAL  # no Windows, o Chrome instalado
+
 FPS = 24
 CURSOR = """addEventListener('DOMContentLoaded',()=>{const c=document.createElement('div');
   c.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;width:26px;height:26px;margin:-3px 0 0 -3px;left:-50px;top:-50px;'+
@@ -61,7 +63,7 @@ def simples(pg, a: list) -> None:
 
 
 def abrir(pw, spec: dict):
-    b = pw.chromium.launch(channel='chromium')
+    b = pw.chromium.launch(channel=CANAL)
     pg = b.new_page(viewport={'width': spec['w'], 'height': spec['h']}, device_scale_factor=spec.get('dsf', 1),
                     color_scheme=spec.get('tema', 'light'))
     if spec.get('cursor', True):
