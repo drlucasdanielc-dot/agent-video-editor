@@ -111,6 +111,7 @@ Presets atuais (25):
 - **site** — mockup de site
 - **passo** — numeração de passo
 - **sessoes-cirurgia** — sessões de cirurgia (odontologia)
+- **osteotomia-3d** — crânio 3D que gira e simula a cirurgia ortognática (maxila/mandíbula em mm e graus; ver `docs/animacoes-3d.md`)
 
 ## Regras de trabalho
 
