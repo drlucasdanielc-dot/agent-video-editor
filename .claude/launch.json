@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "editor",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "ferramentas/servidor.py"],
+      "port": 8719,
+      "url": "http://localhost:8719"
+    }
+  ]
+}

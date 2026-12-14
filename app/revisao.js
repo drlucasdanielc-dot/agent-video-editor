@@ -1260,8 +1260,9 @@ class Revisao {
     $('#estado').innerHTML = html + this.htmlClaude() + this.htmlLegenda() + this.htmlExport()
     const lg = $('#estado [data-legenda]')
     if (lg) lg.onclick = () => (lg.dataset.legenda === 'copiar' ? this.copiarLegenda() : this.gerarLegenda())
-    const ex = $('#estado [data-exportar]')
-    if (ex) ex.onclick = () => ({ exportar: () => this.exportarFinal(), parar: () => this.pararExport(), abrir: () => this.abrirExports() })[ex.dataset.exportar]()
+    for (const ex of document.querySelectorAll('#estado [data-exportar]')) {
+      ex.onclick = () => ({ exportar: () => this.exportarFinal(), parar: () => this.pararExport(), abrir: () => this.abrirExports() })[ex.dataset.exportar]()
+    }
     const b = $('#estado [data-claude]')
     if (b) b.onclick = () => (b.dataset.claude === 'parar' ? this.pararClaude() : this.enviarAoClaude())
   }
