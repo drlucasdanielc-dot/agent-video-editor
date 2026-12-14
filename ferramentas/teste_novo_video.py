@@ -83,6 +83,20 @@ class Novo(unittest.TestCase):
         self.assertEqual(novo_video.listar(), [])
         self.assertFalse(arquivo.exists())
 
+    def test_o_estilo_escolhido_chega_ao_pedido(self):
+        slug = novo_video.criar('Siso', '', 'a.mp4', 'dramatico')
+        novo_video.video(slug).write_bytes(b'video')
+        novo_video.iniciar(slug)
+        self.esperar()
+        self.assertIn('19-dramatico.md', self.sessoes[0][1])
+
+    def test_estilo_desconhecido_e_recusado(self):
+        with self.assertRaises(ValueError):
+            novo_video.criar('Siso', '', 'a.mp4', 'neon')
+
+    def test_pedido_antigo_sem_estilo_e_automatico(self):
+        self.assertEqual(novo_video.pedido({'slug': 'x'}), novo_video.PEDIDO.format(slug='x'))
+
     def test_nome_repetido_nao_toca_o_que_existe(self):
         (self.projetos / 'siso-incluso').mkdir()
         self.assertEqual(self.novo(), 'siso-incluso-2')

@@ -63,6 +63,12 @@ sai de cena: as linhas entrando na fala, a palavra-chave enorme em verde com imp
 cartela segurando ~2 s depois dela. Os outros destaques ficam menores: vários do mesmo peso diluem ("o único destaque que
 eu preciso é do prática baseada em evidências"). Na dúvida de qual é o conceito, pergunte.
 
+## Dramático (aprovado num teste, 2026-12-14, sobre o `siso-sem-sintomas`)
+
+Copia o jeito de editar de uma referência dele; **sem vermelho**: verde da marca, branco e azul escuro. O visual muda a
+cada 3 ou 4 segundos e ele fala parado. Serve a alerta, mito e dado que pesa. Número só o do estudo que ele pode mostrar
+(CFO). O como: `etapas/19-dramatico.md`.
+
 ## O estilo claro (aprovado no `ortognatica`)
 
 Referência: as agências que ele mandou (texto que é o espetáculo, cenas ilustrando a fala, transições). Parta dele num

@@ -331,12 +331,12 @@ body.lateral-fechada .lateral-recolher svg { rotate: 180deg; }
 .modal .botao-perigo:hover { background: rgba(196, 80, 47, 0.2); }
 .modal-campo { display: grid; gap: 6px; margin-top: 12px; }
 .modal-campo span { font-size: 10px; font-weight: 600; letter-spacing: 0.18em; line-height: 1.7; text-transform: uppercase; color: var(--foreground); }
-.modal-campo textarea {
+.modal-campo textarea, .modal-campo select {
   width: 100%; resize: vertical; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff;
   color: var(--foreground); font: 400 13px/1.5 var(--font-sans); outline: none; transition: border-color 0.2s;
 }
 .modal-campo textarea::placeholder { color: #8a958e; }
-.modal-campo textarea:focus-visible { outline: none; border-color: var(--foreground); }
+.modal-campo textarea:focus-visible, .modal-campo select:focus-visible { outline: none; border-color: var(--foreground); }
 
 /* ---------- páginas com grade ---------- */
 /* o miolo das páginas (o <main className="px-8 py-8"> do 18) e o cabeçalho de seção: o eyebrow em sálvia, a dica à

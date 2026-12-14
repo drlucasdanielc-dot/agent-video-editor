@@ -30,6 +30,21 @@ PEDIDO = ('Vídeo novo pelo botão do app. O projeto {slug} já está preparado 
           'Escreva em português a descrição de cada comando: o criador a vê no app.')
 
 
+# a frase que cada estilo acrescenta ao pedido (`auto`: nenhuma, o Claude segue o guia)
+ESTILOS = {
+    'auto': '',
+    'efeitos': ' O criador escolheu o estilo "Efeitos sobre o ator" (guia odonto; o como em etapas/17-efeitos.md).',
+    'colagem': ' O criador escolheu o estilo Colagem (guia odonto; o como em etapas/16-colagem.md). Não gaste crédito gerando '
+               'imagem: use o que já existe no projeto e no banco e anote nas notas da v1 quais imagens faltam.',
+    'dramatico': ' O criador escolheu o estilo Dramático (guia odonto; o como em etapas/19-dramatico.md): escreva o '
+                 'dramatico.json e rode ferramentas/dramatico.py, que faz as cenas, os textos e os sons.',
+}
+
+
+def pedido(r: dict) -> str:
+    return PEDIDO.format(slug=r['slug']) + ESTILOS.get(r.get('estilo') or 'auto', '')
+
+
 class Ocupado(Exception):
     pass
 
@@ -63,12 +78,14 @@ def _slug(nome: str) -> str:
     return re.sub(r'[^a-zA-Z0-9]+', '-', s).strip('-').lower()[:60] or 'video'
 
 
-def criar(nome: str, briefing: str, arquivo: str) -> str:
+def criar(nome: str, briefing: str, arquivo: str, estilo: str = 'auto') -> str:
     nome, ext = ' '.join(str(nome).split())[:60], Path(str(arquivo)).suffix.lower()
     if not nome:
         raise ValueError('Dê um nome curto ao vídeo.')
     if ext not in EXTENSOES:
         raise ValueError('Escolha um vídeo (mp4, mov, m4v ou webm).')
+    if estilo not in ESTILOS:
+        raise ValueError(f'Estilo desconhecido: {estilo}.')
     with _trava:
         base = slug = _slug(nome)
         n = 1
@@ -77,7 +94,7 @@ def criar(nome: str, briefing: str, arquivo: str) -> str:
             slug = f'{base}-{n}'
         (_registros() / slug).mkdir(parents=True, exist_ok=True)
         gravar_json(_arquivo(slug), {'slug': slug, 'nome': nome, 'briefing': str(briefing or '').strip()[:20000],
-                                     'video': f'bruto{ext}', 'criado_em': datetime.now().isoformat(timespec='seconds')})
+                                     'video': f'bruto{ext}', 'estilo': estilo, 'criado_em': datetime.now().isoformat(timespec='seconds')})
     return slug
 
 
@@ -148,7 +165,7 @@ def _seguir(meu: dict) -> None:
                 return
             video(slug).unlink(missing_ok=True)  # o projeto já tem a cópia dele em midia/
             meu['fase'] = 'editando'
-            claude_app.iniciar(slug, pedido=PEDIDO.format(slug=slug))
+            claude_app.iniciar(slug, pedido=pedido(_registro(slug)))
         while claude_app.estado(slug)['rodando']:
             time.sleep(1)
         if not meu['parado'] and not _pronto(slug):

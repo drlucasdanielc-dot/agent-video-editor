@@ -71,6 +71,8 @@ O botão **Exportar final** (tela de revisão) renderiza, confere e põe abertur
 O botão **Novo vídeo** (Projetos) envia o bruto, roda o `preparar.py` e abre uma sessão que entrega a v1 (base pronta:
 sem motion novo nem script sob medida, sem export final). O pedido fica em `projetos/.novos/` até a v1 existir.
 Testes: `uv run ferramentas/teste_novo_video.py`.
+No mesmo botão dá para escolher o estilo (Automático, Dramático, Efeitos, Colagem). O Dramático é `ferramentas/dramatico.py`
+(etapa `19-dramatico.md`; testes em `uv run ferramentas/teste_dramatico.py`).
 
 O botão **Celular** (Projetos) abre por 30 min uma página só com os vídeos prontos (`final/*.mp4`) e as legendas, para baixar no
 celular pelo wifi de casa (QR code), e recebe o bruto gravado no celular em `projetos/.entrada/` (card "Do celular" na tela de Projetos: só vira vídeo quando o criador clica em Criar vídeo, no computador). Servidor à parte: só lê os exports e legendas, só escreve na caixa de entrada, só no IP da rede privada, com endereço secreto novo a cada

@@ -34,6 +34,7 @@ preparam, calculam tempos e renderizam (`uv run ferramentas/<script>.py …`, da
 
 **Estilo Colagem** (odontologia): a ordem e o formato em `etapas/16-colagem.md`.
 **Efeitos sobre o ator** (palavra atrás da cabeça, lista, fita, apagar a luz): `etapas/17-efeitos.md`.
+**Estilo Dramático** (texto em camadas, close recortado, número gigante, partículas): `etapas/19-dramatico.md`.
 
 ## Revisão ("comentei no app")
 

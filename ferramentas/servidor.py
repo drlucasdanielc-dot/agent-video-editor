@@ -387,7 +387,7 @@ def _novo(h, q):
     c = h.corpo()
     _livre()
     try:
-        return {'slug': novo_video.criar(c.get('nome') or '', c.get('briefing') or '', c.get('arquivo') or '')}
+        return {'slug': novo_video.criar(c.get('nome') or '', c.get('briefing') or '', c.get('arquivo') or '', c.get('estilo') or 'auto')}
     except ValueError as e:
         raise Erro(str(e), 422) from None
 
@@ -406,7 +406,7 @@ def _entrada_usar(h, q):
         raise Erro('Esse vídeo não está mais na caixa de entrada.', 404)
     _livre()
     try:
-        slug = novo_video.criar(c.get('nome') or '', c.get('briefing') or '', arq.name)
+        slug = novo_video.criar(c.get('nome') or '', c.get('briefing') or '', arq.name, c.get('estilo') or 'auto')
     except ValueError as e:
         raise Erro(str(e), 422) from None
     shutil.move(str(arq), str(novo_video.video(slug)))

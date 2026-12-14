@@ -50,7 +50,7 @@ export function ligarNovoVideo(tela, aoTerminar) {
         if (pedido) await subir(pedido, ver)
       } else if (b.dataset.novo === 'usar') {
         const pedido = await formulario(arquivoCelular)
-        if (pedido) await enviar('POST', '/api/entrada/usar', { arquivo: arquivoCelular, nome: pedido.nome, briefing: pedido.briefing })
+        if (pedido) await enviar('POST', '/api/entrada/usar', { arquivo: arquivoCelular, nome: pedido.nome, briefing: pedido.briefing, estilo: pedido.estilo })
       } else if (b.dataset.novo === 'tirar') {
         if (await confirmar({ titulo: 'Descartar este vídeo do celular?', texto: 'Ele sai da caixa de entrada do computador (o original continua no celular).', ok: 'Descartar', perigo: true })) await enviar('POST', '/api/entrada/descartar', { arquivo: arquivoCelular })
       } else if (b.dataset.novo === 'descartar') {
@@ -98,6 +98,7 @@ function formulario(fixo = null) {
       ${fixo ? `<p>Vídeo do celular: <b>${esc(fixo)}</b></p>` : `<label class="modal-campo"><span>Vídeo bruto (escolha ou arraste)</span><input type="file" name="arquivo" accept=".mp4,.mov,.m4v,.webm" required></label>
       <p class="alerta-resolucao" role="alert"></p>`}
       <label class="modal-campo"><span>Nome curto</span><input name="nome" maxlength="60" placeholder="Siso incluso" required></label>
+      <label class="modal-campo"><span>Estilo</span><select name="estilo"><option value="auto">Automático (o Claude escolhe)</option><option value="dramatico">Dramático</option><option value="efeitos">Efeitos sobre o ator</option><option value="colagem">Colagem</option></select></label>
       <label class="modal-campo"><span>Briefing (opcional)</span><textarea name="briefing" rows="3" placeholder="O que destacar, o que evitar…"></textarea></label>
       <div class="modal-acoes"><button type="button" class="botao" data-fechar>Cancelar</button><button class="botao botao-coral">Criar</button></div></form>`
     const fechar = (r) => {
@@ -124,7 +125,7 @@ function formulario(fixo = null) {
     form.addEventListener('submit', (e) => {
       e.preventDefault()
       const f = form.elements
-      fechar({ arquivo: f.arquivo?.files[0], fixo, nome: f.nome.value.trim(), briefing: f.briefing.value.trim() })
+      fechar({ arquivo: f.arquivo?.files[0], fixo, nome: f.nome.value.trim(), briefing: f.briefing.value.trim(), estilo: f.estilo.value })
     })
     document.addEventListener('keydown', tecla, true)
     document.body.append(fundo)
@@ -132,8 +133,8 @@ function formulario(fixo = null) {
 }
 
 /** O arquivo vai por XHR para mostrar o quanto já subiu. */
-async function subir({ arquivo, nome, briefing }, ver) {
-  const { slug } = await enviar('POST', '/api/novos', { nome, briefing, arquivo: arquivo.name })
+async function subir({ arquivo, nome, briefing, estilo }, ver) {
+  const { slug } = await enviar('POST', '/api/novos', { nome, briefing, estilo, arquivo: arquivo.name })
   enviando = { slug, nome, pct: 0 }
   await ver()
   try {
